@@ -779,6 +779,7 @@
 "license_error_could_read_saved_license" = "No se pudo leer tu licencia guardada: %@";
 "license_error_enter_license_key_activate" = "Introduce una clave de licencia para activar Forel Pro.";
 "license_error_server_did_return_valid" = "El servidor no devolvió una licencia de Forel Pro válida.";
+"license_error_key_for_another_app" = "Esta clave de licencia es de otra app, no de Forel. Introduce la clave del correo de compra de Forel Pro.";
 "license_error_could_activate_forel_pro" = "No se pudo activar Forel Pro: %@";
 "license_error_license_longer_valid_forel" = "Tu licencia ya no es válida. Forel sigue disponible en el modo Free.";
 "license_error_could_verify_license_valid" = "No se pudo verificar tu licencia. Una licencia válida guardada sigue funcionando sin conexión.";

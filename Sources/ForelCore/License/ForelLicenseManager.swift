@@ -46,9 +46,20 @@ public final class ForelLicenseManager: ObservableObject {
         Task { await validate() }
     }
 
+    private func payload(_ token: String) -> OfflineLicensePayload? {
+        try? OfflineLicenseToken.verify(token, deviceID: deviceID, now: Date(), publicKeyRaw: publicKey)
+    }
+
     private func accepts(_ token: String, key: String) -> Bool {
-        guard let payload = try? OfflineLicenseToken.verify(token, deviceID: deviceID, now: Date(), publicKeyRaw: publicKey) else { return false }
+        guard let payload = payload(token) else { return false }
         return payload.productID == productID && payload.licenseKey == key && !key.isEmpty
+    }
+
+    /// The server shares its licenses with other Lab421 apps and accepts any
+    /// of their keys, but signs the token for that key's own product.
+    private func isForAnotherApp(_ token: String?) -> Bool {
+        guard let token, let payload = payload(token) else { return false }
+        return payload.productID != productID
     }
 
     private func refreshState() {
@@ -78,8 +89,15 @@ public final class ForelLicenseManager: ObservableObject {
         lastError = nil
         defer { isWorking = false }
         do {
-            guard let token = try await client.activate(licenseKey: key, deviceID: deviceID, deviceName: deviceName, deviceProfile: nil),
-                  accepts(token, key: key) else { lastError = L10n.string("license_error_server_did_return_valid"); return }
+            let received = try await client.activate(licenseKey: key, deviceID: deviceID, deviceName: deviceName, deviceProfile: nil)
+            guard let token = received, accepts(token, key: key) else {
+                if isForAnotherApp(received) {
+                    lastError = L10n.string("license_error_key_for_another_app")
+                } else {
+                    lastError = L10n.string("license_error_server_did_return_valid")
+                }
+                return
+            }
             let next = LicenseRecord(lastObservedAt: Date(), licenseKey: key, licenseIsValid: true, lastValidatedAt: Date(), licenseToken: token)
             try store.save(next)
             record = next

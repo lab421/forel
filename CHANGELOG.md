@@ -3,6 +3,12 @@
 All notable changes to Forel are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+- When a license key can't be activated, Forel now explains why in your language, for example that the license is already in use on another Mac or that the key doesn't exist, instead of showing "Lab421Licensing.LicenseAPIError error 1".
+- Entering a license key bought for another app now says so, instead of "The server did not return a valid Forel Pro license."
+
 ## [1.2.1] - 2026-11-27
 
 ### Added

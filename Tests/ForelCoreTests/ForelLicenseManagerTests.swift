@@ -85,7 +85,23 @@ import Testing
         let manager = manager(store: Store(), client: client, publicKey: key.publicKey.rawRepresentation)
         await manager.activate(licenseKey: "PRO-KEY")
         #expect(manager.state == .free)
-        #expect(manager.lastError != nil)
+        // A key bought for another Lab421 app gets past the server, which
+        // shares its licenses, so Forel has to say why it refuses it.
+        let expected = kind == "other-product" ? "license_error_key_for_another_app" : "license_error_server_did_return_valid"
+        #expect(manager.lastError == L10n.string(expected))
+    }
+
+    @Test(arguments: ["SEAT_LIMIT_REACHED", "LICENSE_NOT_FOUND", "LICENSE_DISABLED", "LICENSE_EXPIRED", "INTERNAL_ERROR"])
+    func refusedActivationExplainsWhy(code: String) async throws {
+        let refusal = LicenseAPIError(code: code, message: "Server text", field: nil)
+        let manager = manager(store: Store(), client: PaidClient(activationError: refusal))
+        await manager.activate(licenseKey: "PRO-KEY")
+        #expect(manager.state == .free)
+        let message = try #require(manager.lastError)
+        // Used to read "Lab421Licensing.LicenseAPIError error 1."
+        #expect(message == L10n.string("license_error_could_activate_forel_pro", refusal.localizedDescription))
+        #expect(!message.contains("LicenseAPIError"))
+        #expect(!message.contains("Server text"))
     }
 
     private func manager(store: any LicenseSecureStoring, client: PaidClient, publicKey: Data = Curve25519.Signing.PrivateKey().publicKey.rawRepresentation) -> ForelLicenseManager {
@@ -116,11 +132,19 @@ private actor PaidClient: LicenseAPIClientProtocol {
     var unavailable = false
     var revoked = false
     let token: String?
-    init(token: String? = nil) { self.token = token }
+    let activationError: LicenseAPIError?
+    init(token: String? = nil, activationError: LicenseAPIError? = nil) {
+        self.token = token
+        self.activationError = activationError
+    }
     func setUnavailable() { unavailable = true }
     func setRevoked() { unavailable = false; revoked = true }
     func setValid() { unavailable = false; revoked = false }
-    func activate(licenseKey: String, deviceID: String, deviceName: String?, deviceProfile: DeviceProfile?) async throws -> String? { calls += 1; return token }
+    func activate(licenseKey: String, deviceID: String, deviceName: String?, deviceProfile: DeviceProfile?) async throws -> String? {
+        calls += 1
+        if let activationError { throw activationError }
+        return token
+    }
     func validate(licenseKey: String, deviceID: String) async throws -> Result<String?, LicenseInvalidReason> {
         calls += 1
         if unavailable { throw URLError(.notConnectedToInternet) }
