@@ -82,6 +82,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var isPreviewing = false
     @Published var previewResult: PreviewResult?
     @Published var proUpgrade: ProUpgradeContext?
+    /// The welcome sheet: shown on first launch, reopened from the Help menu
+    /// or an empty rule list.
+    @Published var showsOnboarding = false
     @Published private var ruleExpansionPreferences = RuleExpansionPreferences()
     @Published private(set) var licenseAccessIsLimited = true
     var isPro: Bool { !licenseAccessIsLimited }
@@ -901,6 +904,100 @@ final class AppModel: ObservableObject {
         let isPaused = paused
         db.withLock { db in try? db.setSetting("paused", isPaused ? "1" : "0") }
         refreshWatching()
+    }
+
+    // MARK: - Onboarding recipes
+
+    /// A recipe the user kept in the welcome sheet, with its folders.
+    struct RecipeSelection: Equatable {
+        let recipe: OnboardingRecipe
+        var source: String
+        var destination: String
+    }
+
+    /// The recipe rules grouped by source folder, in run order: the
+    /// catch-all recipe after the others. Rules aren't saved; `folderId` is a
+    /// placeholder until `installRecipes`.
+    nonisolated static func recipeRulesByFolder(_ selections: [RecipeSelection]) -> [(folder: String, rules: [(recipe: OnboardingRecipe, rule: Rule)])] {
+        var groups: [(folder: String, rules: [(recipe: OnboardingRecipe, rule: Rule)])] = []
+        let ordered = selections.filter { !$0.recipe.isCatchAll } + selections.filter { $0.recipe.isCatchAll }
+        for selection in ordered {
+            let folder = (selection.source as NSString).standardizingPath
+            let rule = selection.recipe.makeRule(folderId: "", destination: selection.destination)
+            if let index = groups.firstIndex(where: { $0.folder == folder }) {
+                groups[index].rules.append((selection.recipe, rule))
+            } else {
+                groups.append((folder, [(selection.recipe, rule)]))
+            }
+        }
+        return groups
+    }
+
+    /// Whether the folders `selections` need can be watched: Free watches
+    /// two, and only the first two.
+    func recipeFoldersFitPlan(_ selections: [RecipeSelection]) -> Bool {
+        guard !isPro else { return true }
+        var count = folders.count
+        for group in Self.recipeRulesByFolder(selections) {
+            if let existing = watchedFolder(at: group.folder) {
+                guard FreePlan.allows(folderID: existing.id, folders: folders, isPro: false) else { return false }
+            } else {
+                count += 1
+            }
+        }
+        return count <= FreePlan.folderLimit
+    }
+
+    private func watchedFolder(at path: String) -> WatchedFolder? {
+        let normalized = (path as NSString).standardizingPath
+        return folders.first { ($0.path as NSString).standardizingPath == normalized }
+    }
+
+    /// Watches the recipes' folders when needed and adds their rules, turned
+    /// on for the files that arrive from now on. A recipe already installed
+    /// by an earlier visit, and still there, isn't added twice. Returns the
+    /// folders the recipes run in.
+    @discardableResult
+    func installRecipes(_ selections: [RecipeSelection]) throws -> [WatchedFolder] {
+        guard recipeFoldersFitPlan(selections) else { throw FreePlanError.folderLimit }
+        var installed: [WatchedFolder] = []
+        for group in Self.recipeRulesByFolder(selections) {
+            let folder: WatchedFolder
+            if let existing = watchedFolder(at: group.folder) {
+                folder = existing
+            } else {
+                folder = WatchedFolder(path: group.folder)
+                try db.withLock { db in try db.insertFolder(folder, isPro: isPro) }
+                reloadFolders()
+            }
+            try db.withLock { db in
+                let existingRules = try db.listRules(folderId: folder.id)
+                var catchAllIds = Set<String>()
+                for (recipe, draft) in group.rules {
+                    let key = "onboarding_recipe_\(recipe.rawValue)"
+                    if let ruleId = try db.getSetting(key), existingRules.contains(where: { $0.id == ruleId }) {
+                        if recipe.isCatchAll { catchAllIds.insert(ruleId) }
+                        continue
+                    }
+                    var rule = draft
+                    rule.folderId = folder.id
+                    try db.insertRule(rule, isPro: isPro)
+                    try db.setSetting(key, rule.id)
+                    if recipe.isCatchAll { catchAllIds.insert(rule.id) }
+                }
+                let rules = try db.listRules(folderId: folder.id)
+                if let order = OnboardingRecipe.orderPuttingCatchAllLast(rules, catchAllIds: catchAllIds) {
+                    try db.reorderRules(folderId: folder.id, ruleIds: order)
+                }
+            }
+            installed.append(folder)
+        }
+        if let first = installed.first {
+            selectedFolderId = first.id
+            detailRoute = .rules
+        }
+        reloadFolders()
+        return installed
     }
 
     func showNotice(title: String, message: String) {

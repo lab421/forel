@@ -195,6 +195,7 @@ enum SystemSettings {
     enum PrivacyPane: String {
         case photos = "Privacy_Photos"
         case automation = "Privacy_Automation"
+        case filesAndFolders = "Privacy_FilesAndFolders"
     }
 
     static func openPrivacyPane(_ pane: PrivacyPane) {

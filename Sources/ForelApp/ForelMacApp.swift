@@ -50,6 +50,12 @@ struct ForelMacApp: App {
         .commands {
             // View > Show/Hide Sidebar (⌃⌘S), like every sidebar app.
             SidebarCommands()
+            CommandGroup(after: .help) {
+                Button(L10n.string("onboarding_menu_welcome")) {
+                    appDelegate.openMainWindow()
+                    model.showsOnboarding = true
+                }
+            }
             CommandGroup(replacing: .appInfo) {
                 Button(L10n.string("menu_about_forel")) {
                     var options: [NSApplication.AboutPanelOptionKey: Any] = [
