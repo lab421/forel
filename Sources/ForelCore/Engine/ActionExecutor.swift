@@ -313,21 +313,46 @@ public enum ActionExecutor {
     static let noExtensionFolderName = "No Extension"
 
     /// Resolves the tokens a destination template may contain:
-    /// - `{year}`, `{month}`, `{day}`, `{hour}`, `{minute}`, `{quarter}` from
-    ///   the file's creation date (the date a "sort my downloads by month"
-    ///   workflow means; it survives moves), zero-padded except the year and
-    ///   the quarter (1–4); the hour is 00–23;
+    /// - the date and kind tokens of `substituteFileTokens`;
     /// - `{extension}`, lowercased so `.JPG` and `.jpg` share a folder, or
-    ///   "No Extension";
-    /// - `{kind}`, the file's kind in English as the Kind condition names it
-    ///   ("Image", "PDF", "Document"…), whatever the app's language.
+    ///   "No Extension".
     /// Unknown `{...}` sequences are left as-is. A typed `~` is expanded to
     /// the home folder.
     private static func expandedDestination(_ rawTemplate: String, fileAtPath: String) -> String {
         let template = (rawTemplate as NSString).expandingTildeInPath
         guard template.contains("{") else { return template }
+        var result = substituteFileTokens(template, fileAtPath: fileAtPath)
+        if result.contains("{extension}") {
+            let ext = (fileAtPath as NSString).pathExtension.lowercased()
+            result = result.replacingOccurrences(of: "{extension}", with: ext.isEmpty ? noExtensionFolderName : ext)
+        }
+        return result
+    }
+
+    /// Resolves the tokens destination folders and rename patterns share:
+    /// - `{year}`, `{month}`, `{day}`, `{hour}`, `{minute}`, `{quarter}` from
+    ///   the file's creation date (the date a "sort my downloads by month"
+    ///   workflow means; it survives moves);
+    /// - `{kind}`, the file's kind in English as the Kind condition names it
+    ///   ("Image", "PDF", "Document"…), whatever the app's language.
+    private static func substituteFileTokens(_ template: String, fileAtPath: String) -> String {
+        guard template.contains("{") else { return template }
         let attrs = try? FileManager.default.attributesOfItem(atPath: fileAtPath)
         let date = (attrs?[.creationDate] as? Date) ?? (attrs?[.modificationDate] as? Date) ?? Date()
+        var result = substituteDateTokens(template, date: date)
+        if result.contains("{kind}") {
+            let kind = ConditionEvaluator.detectKind(path: fileAtPath, attrs: attrs ?? [:])
+            let folderName = FileKindCatalog.all.first { $0.value == kind }?.folderName ?? kind
+            result = result.replacingOccurrences(of: "{kind}", with: folderName)
+        }
+        return result
+    }
+
+    /// Replaces `{year}`, `{month}`, `{day}`, `{hour}`, `{minute}` and
+    /// `{quarter}` with `date`'s components, zero-padded except the year and
+    /// the quarter (1–4); the hour is 00–23.
+    public static func substituteDateTokens(_ template: String, date: Date) -> String {
+        guard template.contains("{") else { return template }
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         var result = template
         if let year = parts.year { result = result.replacingOccurrences(of: "{year}", with: String(year)) }
@@ -338,15 +363,6 @@ public enum ActionExecutor {
         if let day = parts.day { result = result.replacingOccurrences(of: "{day}", with: String(format: "%02d", day)) }
         if let hour = parts.hour { result = result.replacingOccurrences(of: "{hour}", with: String(format: "%02d", hour)) }
         if let minute = parts.minute { result = result.replacingOccurrences(of: "{minute}", with: String(format: "%02d", minute)) }
-        if result.contains("{extension}") {
-            let ext = (fileAtPath as NSString).pathExtension.lowercased()
-            result = result.replacingOccurrences(of: "{extension}", with: ext.isEmpty ? noExtensionFolderName : ext)
-        }
-        if result.contains("{kind}") {
-            let kind = ConditionEvaluator.detectKind(path: fileAtPath, attrs: attrs ?? [:])
-            let folderName = FileKindCatalog.all.first { $0.value == kind }?.folderName ?? kind
-            result = result.replacingOccurrences(of: "{kind}", with: folderName)
-        }
         return result
     }
 
@@ -1819,7 +1835,11 @@ public enum ActionExecutor {
     }
 
     /// Substitutes tokens in rename patterns. Supported tokens: `{name}`,
-    /// `{extension}`, `{date_created}`, `{date_modified}`, `{current_date}`, `{size}`.
+    /// `{extension}`, `{date_created}`, `{date_modified}`, `{current_date}`,
+    /// `{size}`, plus the date and kind tokens destination folders accept
+    /// (`{year}`, `{month}`, `{day}`, `{hour}`, `{minute}`, `{quarter}`,
+    /// `{kind}`). Those are resolved first, so a file name that happens to
+    /// contain `{year}` is kept as is.
     private static func applyRenamePattern(_ pattern: String, path: String) throws -> String {
         let url = URL(fileURLWithPath: path)
         let stem = url.deletingPathExtension().lastPathComponent
@@ -1830,7 +1850,7 @@ public enum ActionExecutor {
         dayFormatter.dateFormat = "yyyy-MM-dd"
         dayFormatter.timeZone = .current
 
-        var result = pattern
+        var result = substituteFileTokens(pattern, fileAtPath: path)
             .replacingOccurrences(of: "{name}", with: stem)
             .replacingOccurrences(of: "{extension}", with: ext)
             .replacingOccurrences(of: "{current_date}", with: dayFormatter.string(from: today))

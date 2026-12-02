@@ -1886,6 +1886,11 @@ private struct RenamePatternEditor: View {
                 }
             }
 
+            Text(L10n.string("rule_editor_rename_also_supports"))
+                .font(.system(size: 11))
+                .foregroundStyle(ForelTheme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+
             Text(preview)
                 .font(.system(size: 11))
                 .foregroundStyle(ForelTheme.secondaryText)
@@ -1898,7 +1903,8 @@ private struct RenamePatternEditor: View {
         if candidate.contains("/") {
             return L10n.string("rule_editor_pattern_contains_which_allowed")
         }
-        let previewName = candidate
+        let previewName = ActionExecutor.substituteDateTokens(candidate, date: Date())
+            .replacingOccurrences(of: "{kind}", with: "Text")
             .replacingOccurrences(of: "{name}", with: "file")
             .replacingOccurrences(of: "{extension}", with: "txt")
             .replacingOccurrences(of: "{current_date}", with: dateString())
