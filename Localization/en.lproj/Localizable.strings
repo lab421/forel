@@ -260,6 +260,7 @@
 "rule_editor_replace_existing_app" = "Replace existing app";
 "rule_editor_replace_existing_app_help" = "If an app with the same name is already installed, it is replaced by the new copy. The old app is moved to the Trash. When this is off, the install stops and the existing app is kept.";
 "rule_editor_if_file_already_exists" = "If a file already exists";
+"rule_editor_keep_both_add_number" = "Keep both (add a number)";
 "rule_editor_input" = "Input";
 "rule_editor_deletes" = "Deletes";
 "rule_editor_when_file_deleted_watched" = "When a file is deleted from the watched folder, its copy in the destination is permanently deleted too. This cannot be undone.";
@@ -408,6 +409,8 @@
 "action_plan_isnt_connected_connect_disk" = "“%@” isn't connected. Connect the disk or network share, or choose the destination folder again.";
 "action_plan_already_in_destination" = "Already in destination";
 "action_plan_rename_to" = "Rename to %@";
+"action_plan_rename_renamed_avoid_existing" = "Rename to %@ (numbered to avoid an existing file)";
+"action_plan_rename_replacing_existing_file" = "Rename to %@ (replacing existing file)";
 "action_plan_delete_permanently" = "Delete permanently";
 "action_plan_add_tag_quoted" = "Add tag '%@'";
 "action_plan_add_tag" = "Add tag: %@";

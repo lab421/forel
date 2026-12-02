@@ -260,6 +260,7 @@
 "rule_editor_replace_existing_app" = "Reemplazar la app existente";
 "rule_editor_replace_existing_app_help" = "Si ya hay una app instalada con el mismo nombre, se reemplaza por la nueva copia. La app antigua se mueve a la papelera. Si esta opción está desactivada, la instalación se detiene y se conserva la app existente.";
 "rule_editor_if_file_already_exists" = "Si ya existe un archivo";
+"rule_editor_keep_both_add_number" = "Conservar ambos (añadir un número)";
 "rule_editor_input" = "Entrada";
 "rule_editor_deletes" = "Eliminaciones";
 "rule_editor_when_file_deleted_watched" = "Cuando se elimina un archivo de la carpeta vigilada, su copia en el destino también se elimina permanentemente. Esto no se puede deshacer.";
@@ -408,6 +409,8 @@
 "action_plan_isnt_connected_connect_disk" = "«%@» no está conectado. Conecta el disco o el recurso compartido de red, o vuelve a elegir la carpeta de destino.";
 "action_plan_already_in_destination" = "Ya está en el destino";
 "action_plan_rename_to" = "Renombrar como %@";
+"action_plan_rename_renamed_avoid_existing" = "Renombrar como %@ (numerado para evitar un archivo existente)";
+"action_plan_rename_replacing_existing_file" = "Renombrar como %@ (reemplazando el archivo existente)";
 "action_plan_delete_permanently" = "Eliminar permanentemente";
 "action_plan_add_tag_quoted" = "Añadir la etiqueta «%@»";
 "action_plan_add_tag" = "Añadir etiqueta: %@";

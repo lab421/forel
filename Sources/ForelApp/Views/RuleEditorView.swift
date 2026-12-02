@@ -1452,7 +1452,7 @@ private struct ActionOptionsView: View {
     }
 
     private var conflictResolutionOptions: some View {
-        let defaultResolution = action.kind == .importToLibrary ? MoveConflictResolution.skip.rawValue : MoveConflictResolution.rename.rawValue
+        let defaultResolution = action.kind == .importToLibrary || action.kind == .rename ? MoveConflictResolution.skip.rawValue : MoveConflictResolution.rename.rawValue
         let options = action.kind == .importToLibrary
             ? MoveConflictResolution.allCases.filter { $0 != .rename }.map(\.rawValue)
             : MoveConflictResolution.allCases.map(\.rawValue)
@@ -1464,7 +1464,13 @@ private struct ActionOptionsView: View {
             StringSelectMenu(
                 selection: paramBinding(ActionParam.onConflict, defaultValue: defaultResolution),
                 options: options,
-                label: { value in MoveConflictResolution(rawValue: value)?.label ?? value }
+                label: { value in
+                    // "Rename the file" would read oddly as an option of the Rename action itself.
+                    if action.kind == .rename, value == MoveConflictResolution.rename.rawValue {
+                        return L10n.string("rule_editor_keep_both_add_number")
+                    }
+                    return MoveConflictResolution(rawValue: value)?.label ?? value
+                }
             )
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -1510,7 +1516,7 @@ private struct ActionOptionsView: View {
     }
 
     private var renameOptions: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 12) {
             Toggle(isOn: cleanNameBinding) {
                 Text(L10n.string("rule_editor_clean_file_name"))
                     .font(.system(size: 12))
@@ -1518,6 +1524,8 @@ private struct ActionOptionsView: View {
             }
             .toggleStyle(.switch)
             .controlSize(.small)
+
+            conflictResolutionOptions
         }
     }
 

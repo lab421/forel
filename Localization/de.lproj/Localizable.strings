@@ -260,6 +260,7 @@
 "rule_editor_replace_existing_app" = "Vorhandenes Programm ersetzen";
 "rule_editor_replace_existing_app_help" = "Ist bereits ein Programm mit demselben Namen installiert, wird es durch die neue Kopie ersetzt. Das alte Programm wird in den Papierkorb gelegt. Ist diese Option aus, wird die Installation abgebrochen und das vorhandene Programm bleibt erhalten.";
 "rule_editor_if_file_already_exists" = "Wenn bereits eine Datei existiert";
+"rule_editor_keep_both_add_number" = "Beide behalten (Nummer hinzufügen)";
 "rule_editor_input" = "Eingabe";
 "rule_editor_deletes" = "Löschungen";
 "rule_editor_when_file_deleted_watched" = "Wenn eine Datei aus dem überwachten Ordner gelöscht wird, wird auch ihre Kopie am Ziel endgültig gelöscht. Dies kann nicht widerrufen werden.";
@@ -408,6 +409,8 @@
 "action_plan_isnt_connected_connect_disk" = "„%@“ ist nicht verbunden. Verbinde das Laufwerk oder die Netzwerkfreigabe oder wähle den Zielordner erneut.";
 "action_plan_already_in_destination" = "Bereits am Ziel";
 "action_plan_rename_to" = "Umbenennen in %@";
+"action_plan_rename_renamed_avoid_existing" = "Umbenennen in %@ (nummeriert, um eine vorhandene Datei zu vermeiden)";
+"action_plan_rename_replacing_existing_file" = "Umbenennen in %@ (ersetzt die vorhandene Datei)";
 "action_plan_delete_permanently" = "Endgültig löschen";
 "action_plan_add_tag_quoted" = "Tag „%@“ hinzufügen";
 "action_plan_add_tag" = "Tag hinzufügen: %@";

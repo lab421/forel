@@ -3,6 +3,15 @@
 All notable changes to Forel are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- Rename now has an "If a file already exists" option, like Move and Copy: skip the file, keep both by adding a number, or replace the existing file (it goes to the Trash). Skip is the default, so existing rules behave as before.
+
+### Fixed
+- A rename whose new name is already taken is now recorded as skipped with the reason, instead of failed.
+- Changing only the case of a file name ("invoice.pdf" to "Invoice.pdf") is no longer blocked as a conflict with the file itself.
+
 ## [1.2.1] - 2026-11-27
 
 ### Added
