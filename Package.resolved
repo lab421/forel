@@ -1,12 +1,12 @@
 {
-  "originHash" : "4635c24d818c123c67a5775b9ea03e9669a5cb0303be43e84ec0e6ec81144137",
+  "originHash" : "fc93f23d3419ec08c556fdb00508e1cbcab1954d364a715309c532fc9b30181b",
   "pins" : [
     {
       "identity" : "licensing",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/lab421/licensing.git",
       "state" : {
-        "revision" : "1569b2038595862084a466d8dea806b360642608"
+        "revision" : "b314fb86af4c9751d859213b4cc6a429c8e91869"
       }
     },
     {

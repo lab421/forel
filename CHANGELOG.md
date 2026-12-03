@@ -6,12 +6,15 @@ All notable changes to Forel are documented here. Format loosely follows
 ## [Unreleased]
 
 ### Added
-- Rename now has an "If a file already exists" option, like Move and Copy: skip the file, keep both by adding a number, or replace the existing file (it goes to the Trash). Skip is the default, so existing rules behave as before.
+- A welcome sheet suggests four ready-made recipes for new users: Downloads sorted by kind, invoices and receipts filed by year, screenshots filed by month, and archives and disk images installed. Open it again from Help > Welcome to Forel….
+- Filter files by Screenshot, with true or false, whatever their name or the language of your Mac.
+- Rename now has an "If a file already exists" option, like Move and Copy. Skip is the default.
 
 ### Fixed
-- A rename whose new name is already taken is now recorded as skipped with the reason, instead of failed.
-- Changing only the case of a file name ("invoice.pdf" to "Invoice.pdf") is no longer blocked as a conflict with the file itself.
-
+- A file moved out of a watched folder by one rule is no longer picked up by the folder's later rules.
+- License activation errors now explain why in your language, for example when the license is already used on another Mac or the key is for another app.
+- Changing only the case of a file name with Rename is no longer blocked.
+  
 ## [1.2.1] - 2026-11-27
 
 ### Added

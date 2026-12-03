@@ -107,13 +107,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// A brand-new install otherwise only shows up as a menu bar icon
     /// (LSUIElement apps don't reliably get focus/visibility on launch),
     /// so a first-time user could easily miss that Forel is running at
-    /// all. Surface the main window once, on the rules home, so they land
-    /// somewhere they can see and start using right away.
+    /// all. Surface the main window once, on the rules home, with the
+    /// welcome sheet, so they land somewhere they can start right away.
     private func showMainWindowOnFirstLaunch() {
         guard let model else { return }
         guard (try? model.db.getSetting("has_launched_before")) == nil else { return }
         try? model.db.setSetting("has_launched_before", "1")
         model.detailRoute = .rules
+        model.showsOnboarding = true
         openMainWindow()
         enableLaunchAtLoginByDefault()
     }
@@ -206,7 +207,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    private func openMainWindow() {
+    func openMainWindow() {
         guard let mainWindow else {
             // Started as a login item, Forel has no main window yet; reopening
             // the app is what makes SwiftUI create it.

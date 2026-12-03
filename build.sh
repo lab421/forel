@@ -84,7 +84,6 @@ assemble_app_bundle() {
     echo "Could not find ForelApp in $products_dir after swift build" >&2
     exit 1
   fi
-  resource_bundle="$products_dir/Forel_ForelApp.bundle"
 
   contents_dir="$dest_app/Contents"
   macos_dir="$contents_dir/MacOS"
@@ -94,8 +93,16 @@ assemble_app_bundle() {
 
   cp "$binary_path" "$macos_dir/ForelApp"
   chmod +x "$macos_dir/ForelApp"
-  if [[ -d "$resource_bundle" ]]; then
-    cp -R "$resource_bundle" "$resources_dir/"
+  # Forel's own resources and those of its packages: Lab421Licensing reads
+  # its translated license errors from its bundle in Contents/Resources.
+  for resource_bundle in "$products_dir"/*.bundle; do
+    if [[ -d "$resource_bundle" ]]; then
+      cp -R "$resource_bundle" "$resources_dir/"
+    fi
+  done
+  if [[ ! -d "$resources_dir/Lab421Licensing_Lab421Licensing.bundle" ]]; then
+    echo "Could not find Lab421Licensing_Lab421Licensing.bundle in $products_dir after swift build" >&2
+    exit 1
   fi
   install_localizations "$resources_dir"
 }

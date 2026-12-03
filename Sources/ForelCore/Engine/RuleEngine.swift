@@ -181,6 +181,9 @@ public enum RuleEngine {
                 // file's path; follow it so the next rule in the chain sees
                 // where the file actually is now, not where it used to be.
                 if result.finalPath != currentPath {
+                    // Moved out of the watched folder: its later rules are
+                    // for the files in it, not this one any more.
+                    if leftWatchedFolder(result.finalPath, root: root) { break }
                     currentPath = result.finalPath
                     blockedRuleIds.insert(rule.id)
                     if let root, let depth = pathDepth(root: root, path: currentPath) {
@@ -250,6 +253,7 @@ public enum RuleEngine {
                 if result.isTerminal { break }
 
                 if result.finalPath != currentPath {
+                    if leftWatchedFolder(result.finalPath, root: root) { break }
                     currentPath = result.finalPath
                     blockedRuleIds.insert(rule.id)
                     // Preview is intentionally pure: when simulating a rename
@@ -332,6 +336,13 @@ public enum RuleEngine {
         guard let limit = rule.recursionDepth else { return true }
         if limit >= 0 { return depth <= Int(limit) }
         return depth == 0
+    }
+
+    /// Whether an action took the file out of the watched folder `root`
+    /// (a Move to Folder elsewhere). Always `false` without a root.
+    static func leftWatchedFolder(_ path: String, root: String?) -> Bool {
+        guard let root else { return false }
+        return pathDepth(root: (root as NSString).standardizingPath, path: (path as NSString).standardizingPath) == nil
     }
 
     public static func pathDepth(root: String, path: String) -> Int? {

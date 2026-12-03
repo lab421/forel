@@ -87,6 +87,7 @@ public extension ConditionKind {
         case .name: return L10n.string("condition_name")
         case .comment: return L10n.string("condition_comment")
         case .locked: return L10n.string("locked")
+        case .screenshot: return L10n.string("condition_screenshot")
         case .extension_: return L10n.string("extension")
         case .kind: return L10n.string("condition_kind")
         case .sizeBytes: return L10n.string("condition_size")
@@ -108,7 +109,7 @@ public extension ConditionKind {
     /// `RuleSchemaTests`.
     var validOperators: [Operator] {
         switch self {
-        case .locked:
+        case .locked, .screenshot:
             return [.isTrue, .isFalse]
         case .createdAt, .dateModified, .dateAdded, .dateLastOpened:
             return [.before, .after, .olderThan, .withinLast]
@@ -132,7 +133,7 @@ public extension ConditionKind {
     /// operator-specific overrides for regex and relative dates.
     var baseValueKind: ConditionValueKind {
         switch self {
-        case .locked: return .none
+        case .locked, .screenshot: return .none
         case .kind: return .fileKind
         case .sizeBytes: return .size
         case .colorLabel: return .colorLabel
@@ -149,6 +150,7 @@ public extension ConditionKind {
         case .name: return "doc"
         case .comment: return "text.bubble"
         case .locked: return "lock"
+        case .screenshot: return "camera.viewfinder"
         case .extension_: return "puzzlepiece.extension"
         case .kind: return "doc.viewfinder"
         case .sizeBytes: return "externaldrive"
@@ -172,6 +174,8 @@ public extension ConditionKind {
         switch self {
         case .locked:
             return L10n.string("condition_help_matches_locked_checkbox_finders")
+        case .screenshot:
+            return L10n.string("condition_help_screenshot")
         case .comment:
             return L10n.string("condition_help_matches_finder_comment_shown")
         case .dateLastOpened:
@@ -414,7 +418,7 @@ public struct ActionKindGroup: Sendable {
 public enum RuleSchema {
     public static let conditionKindGroups: [ConditionKindGroup] = [
         ConditionKindGroup(title: nil, kinds: [
-            .name, .extension_, .kind, .sizeBytes, .tags, .colorLabel, .locked, .contents,
+            .name, .extension_, .kind, .sizeBytes, .tags, .colorLabel, .locked, .screenshot, .contents,
             .createdAt, .dateModified, .dateAdded, .dateLastOpened,
         ]),
         ConditionKindGroup(title: L10n.string("condition_metadata"), kinds: [

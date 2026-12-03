@@ -306,6 +306,7 @@
 // Rule conditions
 "condition_name" = "Name";
 "condition_comment" = "Comment";
+"condition_screenshot" = "Screenshot";
 "condition_kind" = "Kind";
 "condition_size" = "Size";
 "condition_color_label" = "Color label";
@@ -321,6 +322,7 @@
 
 // Rule condition help
 "condition_help_matches_locked_checkbox_finders" = "Matches the Locked checkbox in Finder's Get Info window, independently of read and write permissions.";
+"condition_help_screenshot" = "Matches the screenshots and screen recordings your Mac saves, whatever their name or the language of macOS.";
 "condition_help_matches_finder_comment_shown" = "Matches the Finder comment shown in Get Info. Files without a comment are treated as having an empty comment.";
 "condition_help_uses_last_opened_date" = "Uses the last-opened date recorded by macOS, not the last filesystem access. Items without this date do not match.";
 "condition_help_matches_finder_tags_shown" = "Matches the Finder tags shown in Get Info, not other file metadata.";
@@ -559,7 +561,7 @@
 "sync_cannot_check_whether_still" = "Cannot check whether %@ still exists: %@ Sync cleanup was stopped.";
 
 // Rule problems
-"rule_problem_locked_requires_true_false" = "Locked requires true or false";
+"rule_problem_requires_true_false" = "%@ requires true or false";
 "rule_problem_condition_value_cannot_empty" = "Condition value cannot be empty";
 "rule_problem_duration_must_be_least_one" = "Duration must be at least 1";
 "rule_problem_regex_pattern_is_invalid" = "Regex pattern is invalid";
@@ -782,7 +784,68 @@
 "license_error_could_read_saved_license" = "Could not read your saved license: %@";
 "license_error_enter_license_key_activate" = "Enter a license key to activate Forel Pro.";
 "license_error_server_did_return_valid" = "The server did not return a valid Forel Pro license.";
+"license_error_key_for_another_app" = "This license key is for another app, not Forel. Enter the key from your Forel Pro purchase email.";
 "license_error_could_activate_forel_pro" = "Could not activate Forel Pro: %@";
 "license_error_license_longer_valid_forel" = "Your license is no longer valid. Forel remains available in Free mode.";
 "license_error_could_verify_license_valid" = "Could not verify your license. A valid saved license still works offline.";
 "license_error_could_finish_deactivating_license" = "Could not finish deactivating your license: %@";
+
+// Onboarding
+"onboarding_menu_welcome" = "Welcome to Forel…";
+"onboarding_start_from_recipe" = "Start from a Recipe";
+"onboarding_step" = "Step %1$@ of %2$@";
+"onboarding_skip" = "Skip";
+"onboarding_back" = "Back";
+"onboarding_get_started" = "Get Started";
+"onboarding_continue" = "Continue";
+"onboarding_welcome_title" = "Forel tidies your Mac while you work";
+"onboarding_welcome_message" = "Pick a few everyday chores, and Forel takes care of them on its own, right on your Mac. Nothing leaves your computer.";
+"onboarding_recipes_title" = "What should Forel take care of?";
+"onboarding_recipes_message" = "Start with these. You can change them, or add your own rules, at any time.";
+"onboarding_recipe_invoices_title" = "Invoices and receipts";
+"onboarding_recipe_invoices_message" = "Downloaded PDFs that mention an invoice or a receipt are renamed with their date and filed by year.";
+"onboarding_recipe_screenshots_title" = "Screenshots";
+"onboarding_recipe_screenshots_message" = "Screenshots leave your Desktop for a folder per month.";
+"onboarding_recipe_downloads_title" = "Tidy Downloads";
+"onboarding_recipe_downloads_message" = "Files in Downloads are sorted into folders by kind: images, PDFs, documents, archives…";
+"onboarding_recipe_installers_title" = "Archives and installers";
+"onboarding_recipe_installers_message" = "Zip archives are opened, and apps from disk images are installed in Applications. The archive or disk image then goes to the Trash.";
+"onboarding_invoices_ocr_pro" = "Scanned invoices too, with text recognition in Forel Pro";
+"onboarding_from_to" = "%1$@ → %2$@";
+"onboarding_destination_by_year" = "%@, by year";
+"onboarding_destination_by_month" = "%@, by month";
+"onboarding_destination_by_kind" = "%@, by kind";
+"onboarding_change_destination" = "Change…";
+"onboarding_change_destination_help" = "Choose where these files go";
+"onboarding_include_recipe" = "Include %@";
+"onboarding_rule_invoices" = "Invoices and receipts";
+"onboarding_rule_screenshots" = "Screenshots";
+"onboarding_rule_downloads_by_kind" = "Sort downloads by kind";
+"onboarding_rule_unzip_archives" = "Unzip archives";
+"onboarding_rule_install_disk_images" = "Install apps from disk images";
+"onboarding_scanning" = "Looking through your folders…";
+"onboarding_preview_access" = "macOS may ask you to let Forel access these folders. Forel only reads them on your Mac.";
+"onboarding_files_ready_one" = "Forel would have tidied %@ file for you";
+"onboarding_files_ready_other" = "Forel would have tidied %@ files for you";
+"onboarding_files_ready_message" = "Here’s a preview of what’s in your folders today. Turn the recipes on, and Forel takes care of every new file from now on.";
+"onboarding_count_invoices_one" = "%@ invoice or receipt";
+"onboarding_count_invoices_other" = "%@ invoices and receipts";
+"onboarding_count_screenshots_one" = "%@ screenshot";
+"onboarding_count_screenshots_other" = "%@ screenshots";
+"onboarding_count_downloads_one" = "%@ download";
+"onboarding_count_downloads_other" = "%@ downloads";
+"onboarding_count_installers_one" = "%@ archive or installer";
+"onboarding_count_installers_other" = "%@ archives and installers";
+"onboarding_more_files_one" = "And %@ more file";
+"onboarding_more_files_other" = "And %@ more files";
+"onboarding_nothing_to_tidy" = "Nothing to tidy right now. Forel will take care of new files as they arrive.";
+"onboarding_scan_incomplete" = "Only the first %@ items were checked: there may be more.";
+"onboarding_folder_unreadable" = "Forel can’t read the %@ folder. Allow access in System Settings > Privacy & Security > Files & Folders, then try again.";
+"onboarding_open_privacy_settings" = "Open Privacy Settings";
+"onboarding_try_again" = "Try Again";
+"onboarding_free_folder_limit" = "These recipes need more folders than Forel Free watches: it watches 2. Remove a folder from the sidebar, or discover Pro to watch as many as you like.";
+"onboarding_turn_on" = "Turn On Recipes";
+"onboarding_could_not_turn_on" = "Forel couldn’t turn on the recipes: %@";
+"onboarding_done_watching" = "Forel is on it";
+"onboarding_done_message" = "New files are tidied as soon as they arrive. Files already there stay where they are: tidy them whenever you like with Run Now. Your rules are in the sidebar.";
+"onboarding_done" = "Done";

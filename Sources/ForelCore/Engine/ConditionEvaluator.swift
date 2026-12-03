@@ -43,6 +43,14 @@ public enum ConditionEvaluator {
             default: return false
             }
 
+        case .screenshot:
+            guard let isScreenshot = ScreenCapture.isScreenshot(path) else { return false }
+            switch condition.operator {
+            case .isTrue: return isScreenshot
+            case .isFalse: return !isScreenshot
+            default: return false
+            }
+
         case .extension_:
             let ext = url.pathExtension.lowercased()
             let value = condition.value.trimmingPrefix(while: { $0 == "." }).lowercased()

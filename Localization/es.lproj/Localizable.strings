@@ -306,6 +306,7 @@
 // Rule conditions
 "condition_name" = "Nombre";
 "condition_comment" = "Comentario";
+"condition_screenshot" = "Captura de pantalla";
 "condition_kind" = "Tipo";
 "condition_size" = "Tamaño";
 "condition_color_label" = "Etiqueta de color";
@@ -321,6 +322,7 @@
 
 // Rule condition help
 "condition_help_matches_locked_checkbox_finders" = "Coincide con la casilla Bloqueado de la ventana Obtener información del Finder, con independencia de los permisos de lectura y escritura.";
+"condition_help_screenshot" = "Coincide con las capturas y grabaciones de pantalla que hace tu Mac, sea cual sea su nombre o el idioma de macOS.";
 "condition_help_matches_finder_comment_shown" = "Coincide con el comentario del Finder que aparece en Obtener información. Los archivos sin comentario se tratan como si tuvieran un comentario vacío.";
 "condition_help_uses_last_opened_date" = "Usa la fecha de última apertura que registra macOS, no el último acceso al sistema de archivos. Los elementos sin esta fecha no coinciden.";
 "condition_help_matches_finder_tags_shown" = "Coincide con las etiquetas del Finder que aparecen en Obtener información, no con otros metadatos del archivo.";
@@ -559,7 +561,7 @@
 "sync_cannot_check_whether_still" = "No se puede comprobar si %@ sigue existiendo: %@ Se ha detenido la limpieza de la sincronización.";
 
 // Rule problems
-"rule_problem_locked_requires_true_false" = "Bloqueado requiere verdadero o falso";
+"rule_problem_requires_true_false" = "%@ requiere verdadero o falso";
 "rule_problem_condition_value_cannot_empty" = "El valor de la condición no puede estar vacío";
 "rule_problem_duration_must_be_least_one" = "La duración debe ser de al menos 1";
 "rule_problem_regex_pattern_is_invalid" = "La expresión regular no es válida";
@@ -782,7 +784,68 @@
 "license_error_could_read_saved_license" = "No se pudo leer tu licencia guardada: %@";
 "license_error_enter_license_key_activate" = "Introduce una clave de licencia para activar Forel Pro.";
 "license_error_server_did_return_valid" = "El servidor no devolvió una licencia de Forel Pro válida.";
+"license_error_key_for_another_app" = "Esta clave de licencia es de otra app, no de Forel. Introduce la clave del correo de compra de Forel Pro.";
 "license_error_could_activate_forel_pro" = "No se pudo activar Forel Pro: %@";
 "license_error_license_longer_valid_forel" = "Tu licencia ya no es válida. Forel sigue disponible en el modo Free.";
 "license_error_could_verify_license_valid" = "No se pudo verificar tu licencia. Una licencia válida guardada sigue funcionando sin conexión.";
 "license_error_could_finish_deactivating_license" = "No se pudo terminar de desactivar tu licencia: %@";
+
+// Onboarding
+"onboarding_menu_welcome" = "Bienvenido a Forel…";
+"onboarding_start_from_recipe" = "Empezar con una receta";
+"onboarding_step" = "Paso %1$@ de %2$@";
+"onboarding_skip" = "Omitir";
+"onboarding_back" = "Atrás";
+"onboarding_get_started" = "Empezar";
+"onboarding_continue" = "Continuar";
+"onboarding_welcome_title" = "Forel ordena tu Mac mientras trabajas";
+"onboarding_welcome_message" = "Elige algunas tareas del día a día y Forel se encarga de ellas solo, directamente en tu Mac. Nada sale de tu ordenador.";
+"onboarding_recipes_title" = "¿De qué debe encargarse Forel?";
+"onboarding_recipes_message" = "Empieza con estas. Puedes cambiarlas, o añadir tus propias reglas, en cualquier momento.";
+"onboarding_recipe_invoices_title" = "Facturas y recibos";
+"onboarding_recipe_invoices_message" = "Los PDF descargados que mencionan una factura o un recibo se renombran con su fecha y se archivan por año.";
+"onboarding_recipe_screenshots_title" = "Capturas de pantalla";
+"onboarding_recipe_screenshots_message" = "Las capturas de pantalla salen del Escritorio hacia una carpeta por mes.";
+"onboarding_recipe_downloads_title" = "Ordenar Descargas";
+"onboarding_recipe_downloads_message" = "Los archivos de Descargas se ordenan en carpetas por tipo: imágenes, PDF, documentos, archivos comprimidos…";
+"onboarding_recipe_installers_title" = "Archivos comprimidos e instaladores";
+"onboarding_recipe_installers_message" = "Los archivos zip se abren, y las apps de las imágenes de disco se instalan en Aplicaciones. Después, el archivo o la imagen de disco va a la Papelera.";
+"onboarding_invoices_ocr_pro" = "También las facturas escaneadas, con el reconocimiento de texto de Forel Pro";
+"onboarding_from_to" = "%1$@ → %2$@";
+"onboarding_destination_by_year" = "%@, por año";
+"onboarding_destination_by_month" = "%@, por mes";
+"onboarding_destination_by_kind" = "%@, por tipo";
+"onboarding_change_destination" = "Cambiar…";
+"onboarding_change_destination_help" = "Elige adónde van estos archivos";
+"onboarding_include_recipe" = "Incluir %@";
+"onboarding_rule_invoices" = "Facturas y recibos";
+"onboarding_rule_screenshots" = "Capturas de pantalla";
+"onboarding_rule_downloads_by_kind" = "Ordenar descargas por tipo";
+"onboarding_rule_unzip_archives" = "Descomprimir archivos";
+"onboarding_rule_install_disk_images" = "Instalar apps de imágenes de disco";
+"onboarding_scanning" = "Revisando tus carpetas…";
+"onboarding_preview_access" = "Puede que macOS te pida que permitas a Forel acceder a estas carpetas. Forel solo las lee en tu Mac.";
+"onboarding_files_ready_one" = "Forel habría ordenado %@ archivo por ti";
+"onboarding_files_ready_other" = "Forel habría ordenado %@ archivos por ti";
+"onboarding_files_ready_message" = "Esta es una vista previa de lo que hay hoy en tus carpetas. Activa las recetas y Forel se encargará de cada archivo nuevo a partir de ahora.";
+"onboarding_count_invoices_one" = "%@ factura o recibo";
+"onboarding_count_invoices_other" = "%@ facturas y recibos";
+"onboarding_count_screenshots_one" = "%@ captura de pantalla";
+"onboarding_count_screenshots_other" = "%@ capturas de pantalla";
+"onboarding_count_downloads_one" = "%@ descarga";
+"onboarding_count_downloads_other" = "%@ descargas";
+"onboarding_count_installers_one" = "%@ archivo comprimido o instalador";
+"onboarding_count_installers_other" = "%@ archivos comprimidos e instaladores";
+"onboarding_more_files_one" = "Y %@ archivo más";
+"onboarding_more_files_other" = "Y %@ archivos más";
+"onboarding_nothing_to_tidy" = "No hay nada que ordenar por ahora. Forel se encargará de los archivos nuevos en cuanto lleguen.";
+"onboarding_scan_incomplete" = "Solo se revisaron los primeros %@ elementos: puede haber más.";
+"onboarding_folder_unreadable" = "Forel no puede leer la carpeta %@. Permite el acceso en Ajustes del Sistema > Privacidad y seguridad > Archivos y carpetas y vuelve a intentarlo.";
+"onboarding_open_privacy_settings" = "Abrir ajustes de privacidad";
+"onboarding_try_again" = "Reintentar";
+"onboarding_free_folder_limit" = "Estas recetas necesitan más carpetas de las que vigila Forel Free: vigila 2. Quita una carpeta de la barra lateral, o descubre Pro para vigilar todas las que quieras.";
+"onboarding_turn_on" = "Activar recetas";
+"onboarding_could_not_turn_on" = "Forel no pudo activar las recetas: %@";
+"onboarding_done_watching" = "Forel se encarga";
+"onboarding_done_message" = "Los archivos nuevos se ordenan en cuanto llegan. Los que ya estaban se quedan donde están: ordénalos cuando quieras con Ejecutar ahora. Tus reglas están en la barra lateral.";
+"onboarding_done" = "Listo";
