@@ -8,6 +8,7 @@ All notable changes to Forel are documented here. Format loosely follows
 ### Added
 - A welcome sheet suggests four ready-made recipes for new users: Downloads sorted by kind, invoices and receipts filed by year, screenshots filed by month, and archives and disk images installed. Open it again from Help > Welcome to Forel….
 - Filter files by Screenshot, with true or false, whatever their name or the language of your Mac.
+- Select all of a folder's rules in one click, then enable, disable, or delete the selected rules at once from the selection bar or the right-click menu. Pressing Delete also deletes the selected rules, after a confirmation.
 
 ### Fixed
 - A file moved out of a watched folder by one rule is no longer picked up by the folder's later rules.

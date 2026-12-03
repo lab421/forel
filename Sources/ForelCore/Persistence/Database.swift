@@ -628,6 +628,22 @@ public final class Database: @unchecked Sendable {
         try stmt.runToCompletion()
     }
 
+    /// Deletes several rules at once: all of them, or none if one fails.
+    public func deleteRules(_ ids: Set<String>) throws {
+        guard !ids.isEmpty else { return }
+        try transaction {
+            for id in ids { try deleteRule(id) }
+        }
+    }
+
+    /// Enables or disables several rules at once: all of them, or none if one fails.
+    public func toggleRules(_ ids: Set<String>, enabled: Bool) throws {
+        guard !ids.isEmpty else { return }
+        try transaction {
+            for id in ids { try toggleRule(id, enabled: enabled) }
+        }
+    }
+
     public func reorderRules(folderId: String, ruleIds: [String]) throws {
         let current = try listRules(folderId: folderId)
         guard current.count == ruleIds.count else {

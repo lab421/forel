@@ -85,7 +85,11 @@
 "rule_list_rules_selected_one" = "%@ Regel ausgewählt";
 "rule_list_rules_selected_other" = "%@ Regeln ausgewählt";
 "rule_list_copy_rules_to_folder" = "Regeln in Ordner kopieren …";
+"rule_list_select_all" = "Alle auswählen";
 "rule_list_deselect_all" = "Auswahl aufheben";
+"rule_list_enable_rules" = "Aktivieren";
+"rule_list_disable_rules" = "Deaktivieren";
+"rule_list_delete_rules_menu" = "Löschen …";
 "rule_list_kept_pro_running" = "Für Pro reserviert – wird nicht ausgeführt";
 "rule_list_created_newer_version_forel" = "Mit einer neueren Version von Forel erstellt – wird nicht ausgeführt. Aktualisiere Forel, um sie auszuführen oder zu bearbeiten.";
 "rule_list_show_in_activity" = "In Aktivität anzeigen";
@@ -115,6 +119,12 @@
 "rule_list_delete_confirm_title" = "Diese Regel löschen?";
 "rule_list_delete_confirm_title_named" = "Regel „%@“ löschen?";
 "rule_list_delete_confirm_message" = "Die Regel wird mit %1$@ und %2$@ gelöscht. Dies kann nicht widerrufen werden. Bereits verarbeitete Dateien bleiben, wo sie sind, und ihre bisherige Aktivität bleibt erhalten.";
+"rule_list_delete_rules_one" = "Regel löschen";
+"rule_list_delete_rules_other" = "%@ Regeln löschen";
+"rule_list_delete_rules_confirm_title_one" = "Diese Regel löschen?";
+"rule_list_delete_rules_confirm_title_other" = "%@ Regeln löschen?";
+"rule_list_delete_rules_confirm_message_one" = "Ihre Bedingungen und Aktionen werden gelöscht. Dies kann nicht widerrufen werden. Bereits verarbeitete Dateien bleiben, wo sie sind, und ihre bisherige Aktivität bleibt erhalten.";
+"rule_list_delete_rules_confirm_message_other" = "Ihre Bedingungen und Aktionen werden gelöscht. Dies kann nicht widerrufen werden. Bereits verarbeitete Dateien bleiben, wo sie sind, und ihre bisherige Aktivität bleibt erhalten.";
 "rule_list_conditions_count_one" = "%@ Bedingung";
 "rule_list_conditions_count_other" = "%@ Bedingungen";
 "rule_list_actions_count_one" = "%@ Aktion";

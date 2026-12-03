@@ -22,6 +22,7 @@ struct RuleListView: View {
     @EnvironmentObject var model: AppModel
     @State private var selectedRuleIDs: Set<String> = []
     @State private var copyRequest: RuleCopyRequest?
+    @State private var pendingDeleteIDs: Set<String> = []
 
     private var selectedFolder: WatchedFolder? {
         model.folders.first { $0.id == model.selectedFolderId }
@@ -46,6 +47,52 @@ struct RuleListView: View {
             }
             .onChange(of: model.selectedFolderId) { _, _ in selectedRuleIDs.removeAll() }
             .onChange(of: model.rules.map(\.id)) { _, ids in selectedRuleIDs.formIntersection(ids) }
+            .confirmationDialog(
+                deleteSelectionTitle,
+                isPresented: Binding(get: { !pendingDeleteIDs.isEmpty }, set: { if !$0 { pendingDeleteIDs.removeAll() } })
+            ) {
+                Button(L10n.plural("rule_list_delete_rules", pendingDeleteIDs.count), role: .destructive) {
+                    model.deleteRules(pendingDeleteIDs)
+                    pendingDeleteIDs.removeAll()
+                }
+                Button(L10n.string("cancel"), role: .cancel) { pendingDeleteIDs.removeAll() }
+            } message: {
+                Text(L10n.plural("rule_list_delete_rules_confirm_message", pendingDeleteIDs.count))
+            }
+    }
+
+    /// Names the rule when only one is deleted, so the choice is informed.
+    private var deleteSelectionTitle: String {
+        let selected = model.rules.filter { pendingDeleteIDs.contains($0.id) }
+        if selected.count == 1 {
+            let name = selected[0].name.trimmingCharacters(in: .whitespaces)
+            if !name.isEmpty { return L10n.string("rule_list_delete_confirm_title_named", name) }
+        }
+        return L10n.plural("rule_list_delete_rules_confirm_title", pendingDeleteIDs.count)
+    }
+
+    private func selectedRules(_ ids: Set<String>) -> [Rule] {
+        model.rules.filter { ids.contains($0.id) }
+    }
+
+    /// Copy, enable, and disable for the rules in `ids`. The context menu shows
+    /// an action that would change nothing as unavailable; the selection bar
+    /// leaves it out.
+    @ViewBuilder
+    private func selectionActions(_ ids: Set<String>, hidesUnavailable: Bool) -> some View {
+        let rules = selectedRules(ids)
+        let canEnable = rules.contains { !$0.enabled }
+        let canDisable = rules.contains(where: \.enabled)
+        Button(L10n.string("rule_list_copy_rules_to_folder")) { requestCopy(ids) }
+            .disabled(rules.isEmpty)
+        if canEnable || !hidesUnavailable {
+            Button(L10n.string("rule_list_enable_rules")) { model.toggleRules(ids, enabled: true) }
+                .disabled(!canEnable)
+        }
+        if canDisable || !hidesUnavailable {
+            Button(L10n.string("rule_list_disable_rules")) { model.toggleRules(ids, enabled: false) }
+                .disabled(!canDisable)
+        }
     }
 
     private var content: some View {
@@ -75,10 +122,12 @@ struct RuleListView: View {
                     Text(L10n.plural("rule_list_rules_selected", selectedRuleIDs.count))
                         .font(.caption)
                         .foregroundStyle(ForelTheme.secondaryText)
-                    Button(L10n.string("rule_list_copy_rules_to_folder")) { requestCopy(selectedRuleIDs) }
+                    selectionActions(selectedRuleIDs, hidesUnavailable: true)
                         .buttonStyle(SecondaryButtonStyle())
-                    Button(L10n.string("rule_list_deselect_all")) { selectedRuleIDs.removeAll() }
-                        .buttonStyle(SecondaryButtonStyle())
+                    Button(L10n.string("rule_list_delete_rules_menu"), role: .destructive) {
+                        pendingDeleteIDs = selectedRuleIDs
+                    }
+                        .buttonStyle(SecondaryButtonStyle(role: .destructive))
                     Spacer()
                 }
             }
@@ -137,8 +186,13 @@ struct RuleListView: View {
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.never)
                 .contextMenu(forSelectionType: String.self) { ids in
-                    Button(L10n.string("rule_list_copy_rules_to_folder")) { requestCopy(ids) }
+                    selectionActions(ids, hidesUnavailable: false)
+                    Divider()
+                    Button(L10n.string("rule_list_delete_rules_menu"), role: .destructive) { pendingDeleteIDs = ids }
                         .disabled(ids.isEmpty)
+                }
+                .onDeleteCommand {
+                    pendingDeleteIDs = selectedRuleIDs
                 }
             }
         }
@@ -257,7 +311,23 @@ struct RuleListView: View {
             .opacity(model.selectedFolderIsAllowed ? 1 : 0.45)
 
             Spacer()
+
+            selectAllButton
         }
+    }
+
+    /// Selects every rule, or clears the selection once they all are.
+    private var selectAllButton: some View {
+        let allSelected = !model.rules.isEmpty && selectedRuleIDs.isSuperset(of: model.rules.map(\.id))
+        return Button {
+            selectedRuleIDs = allSelected ? [] : Set(model.rules.map(\.id))
+        } label: {
+            Label(
+                allSelected ? L10n.string("rule_list_deselect_all") : L10n.string("rule_list_select_all"),
+                systemImage: allSelected ? "checkmark.circle.fill" : "checkmark.circle"
+            )
+        }
+        .buttonStyle(SecondaryButtonStyle())
     }
 
     private var pausedBanner: some View {

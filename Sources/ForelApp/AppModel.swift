@@ -678,6 +678,38 @@ final class AppModel: ObservableObject {
         reloadRules()
     }
 
+    func deleteRules(_ ruleIDs: Set<String>) {
+        guard !ruleIDs.isEmpty else { return }
+        do { try db.withLock { db in try db.deleteRules(ruleIDs) } }
+        catch { showError(error) }
+        clearRuleExpansionState(ruleIDs)
+        reloadRules()
+    }
+
+    /// Enables or disables the selected rules. Without Pro, enabling skips the
+    /// rules that need a Pro feature and offers the upgrade instead.
+    func toggleRules(_ ruleIDs: Set<String>, enabled: Bool) {
+        let selected = rules.filter { ruleIDs.contains($0.id) }
+        guard let first = selected.first else { return }
+        var ids = Set(selected.map(\.id))
+        var blockedFeature: ProFeature?
+        if enabled, !isPro {
+            guard FreePlan.allows(folderID: first.folderId, folders: folders, isPro: false) else {
+                proUpgrade = .folders
+                return
+            }
+            for rule in selected {
+                guard let feature = FreePlan.requiredFeature(for: rule) else { continue }
+                ids.remove(rule.id)
+                if blockedFeature == nil { blockedFeature = feature }
+            }
+        }
+        do { try db.withLock { db in try db.toggleRules(ids, enabled: enabled) } }
+        catch { showError(error) }
+        reloadRules()
+        if let blockedFeature { proUpgrade = .feature(blockedFeature) }
+    }
+
     func reorderRules(_ ruleIds: [String]) {
         guard let folderId = selectedFolderId else { return }
         db.withLock { db in try? db.reorderRules(folderId: folderId, ruleIds: ruleIds) }

@@ -85,7 +85,11 @@
 "rule_list_rules_selected_one" = "%@ regla seleccionada";
 "rule_list_rules_selected_other" = "%@ reglas seleccionadas";
 "rule_list_copy_rules_to_folder" = "Copiar reglas a una carpeta…";
+"rule_list_select_all" = "Seleccionar todo";
 "rule_list_deselect_all" = "Deseleccionar todo";
+"rule_list_enable_rules" = "Activar";
+"rule_list_disable_rules" = "Desactivar";
+"rule_list_delete_rules_menu" = "Eliminar…";
 "rule_list_kept_pro_running" = "Reservada para Pro; no se ejecuta";
 "rule_list_created_newer_version_forel" = "Creada con una versión más reciente de Forel; no se ejecuta. Actualiza Forel para ejecutarla o editarla.";
 "rule_list_show_in_activity" = "Mostrar en la actividad";
@@ -115,6 +119,12 @@
 "rule_list_delete_confirm_title" = "¿Eliminar esta regla?";
 "rule_list_delete_confirm_title_named" = "¿Eliminar la regla «%@»?";
 "rule_list_delete_confirm_message" = "La regla se eliminará junto con %1$@ y %2$@, y esto no se puede deshacer. Los archivos que ya procesó se quedan donde están y se conserva su actividad anterior.";
+"rule_list_delete_rules_one" = "Eliminar regla";
+"rule_list_delete_rules_other" = "Eliminar %@ reglas";
+"rule_list_delete_rules_confirm_title_one" = "¿Eliminar esta regla?";
+"rule_list_delete_rules_confirm_title_other" = "¿Eliminar %@ reglas?";
+"rule_list_delete_rules_confirm_message_one" = "Se eliminarán sus condiciones y acciones, y esto no se puede deshacer. Los archivos que ya procesó se quedan donde están y se conserva su actividad anterior.";
+"rule_list_delete_rules_confirm_message_other" = "Se eliminarán sus condiciones y acciones, y esto no se puede deshacer. Los archivos que ya procesaron se quedan donde están y se conserva su actividad anterior.";
 "rule_list_conditions_count_one" = "%@ condición";
 "rule_list_conditions_count_other" = "%@ condiciones";
 "rule_list_actions_count_one" = "%@ acción";
