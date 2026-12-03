@@ -305,6 +305,7 @@
 // Rule conditions
 "condition_name" = "Name";
 "condition_comment" = "Comment";
+"condition_screenshot" = "Screenshot";
 "condition_kind" = "Kind";
 "condition_size" = "Size";
 "condition_color_label" = "Color label";
@@ -320,6 +321,7 @@
 
 // Rule condition help
 "condition_help_matches_locked_checkbox_finders" = "Matches the Locked checkbox in Finder's Get Info window, independently of read and write permissions.";
+"condition_help_screenshot" = "Matches the screenshots and screen recordings your Mac saves, whatever their name or the language of macOS.";
 "condition_help_matches_finder_comment_shown" = "Matches the Finder comment shown in Get Info. Files without a comment are treated as having an empty comment.";
 "condition_help_uses_last_opened_date" = "Uses the last-opened date recorded by macOS, not the last filesystem access. Items without this date do not match.";
 "condition_help_matches_finder_tags_shown" = "Matches the Finder tags shown in Get Info, not other file metadata.";
@@ -556,7 +558,7 @@
 "sync_cannot_check_whether_still" = "Cannot check whether %@ still exists: %@ Sync cleanup was stopped.";
 
 // Rule problems
-"rule_problem_locked_requires_true_false" = "Locked requires true or false";
+"rule_problem_requires_true_false" = "%@ requires true or false";
 "rule_problem_condition_value_cannot_empty" = "Condition value cannot be empty";
 "rule_problem_duration_must_be_least_one" = "Duration must be at least 1";
 "rule_problem_regex_pattern_is_invalid" = "Regex pattern is invalid";
@@ -798,11 +800,14 @@
 "onboarding_recipes_title" = "What should Forel take care of?";
 "onboarding_recipes_message" = "Start with these. You can change them, or add your own rules, at any time.";
 "onboarding_recipe_invoices_title" = "Invoices and receipts";
-"onboarding_recipe_invoices_message" = "PDFs you download that mention an invoice or a receipt are filed by year.";
+"onboarding_recipe_invoices_message" = "Downloaded PDFs that mention an invoice or a receipt are renamed with their date and filed by year.";
 "onboarding_recipe_screenshots_title" = "Screenshots";
 "onboarding_recipe_screenshots_message" = "Screenshots leave your Desktop for a folder per month.";
 "onboarding_recipe_downloads_title" = "Tidy Downloads";
-"onboarding_recipe_downloads_message" = "Everything else in Downloads is sorted into folders by kind: images, PDFs, archives…";
+"onboarding_recipe_downloads_message" = "Files in Downloads are sorted into folders by kind: images, PDFs, documents, archives…";
+"onboarding_recipe_installers_title" = "Archives and installers";
+"onboarding_recipe_installers_message" = "Zip archives are opened, and apps from disk images are installed in Applications. The archive or disk image then goes to the Trash.";
+"onboarding_invoices_ocr_pro" = "Scanned invoices too, with text recognition in Forel Pro";
 "onboarding_from_to" = "%1$@ → %2$@";
 "onboarding_destination_by_year" = "%@, by year";
 "onboarding_destination_by_month" = "%@, by month";
@@ -813,6 +818,8 @@
 "onboarding_rule_invoices" = "Invoices and receipts";
 "onboarding_rule_screenshots" = "Screenshots";
 "onboarding_rule_downloads_by_kind" = "Sort downloads by kind";
+"onboarding_rule_unzip_archives" = "Unzip archives";
+"onboarding_rule_install_disk_images" = "Install apps from disk images";
 "onboarding_scanning" = "Looking through your folders…";
 "onboarding_preview_access" = "macOS may ask you to let Forel access these folders. Forel only reads them on your Mac.";
 "onboarding_files_ready_one" = "Forel would have tidied %@ file for you";
@@ -824,6 +831,8 @@
 "onboarding_count_screenshots_other" = "%@ screenshots";
 "onboarding_count_downloads_one" = "%@ download";
 "onboarding_count_downloads_other" = "%@ downloads";
+"onboarding_count_installers_one" = "%@ archive or installer";
+"onboarding_count_installers_other" = "%@ archives and installers";
 "onboarding_more_files_one" = "And %@ more file";
 "onboarding_more_files_other" = "And %@ more files";
 "onboarding_nothing_to_tidy" = "Nothing to tidy right now. Forel will take care of new files as they arrive.";

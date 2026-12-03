@@ -923,11 +923,11 @@ final class AppModel: ObservableObject {
         let ordered = selections.filter { !$0.recipe.isCatchAll } + selections.filter { $0.recipe.isCatchAll }
         for selection in ordered {
             let folder = (selection.source as NSString).standardizingPath
-            let rule = selection.recipe.makeRule(folderId: "", destination: selection.destination)
+            let rules = selection.recipe.makeRules(folderId: "", destination: selection.destination).map { (selection.recipe, $0) }
             if let index = groups.firstIndex(where: { $0.folder == folder }) {
-                groups[index].rules.append((selection.recipe, rule))
+                groups[index].rules += rules
             } else {
-                groups.append((folder, [(selection.recipe, rule)]))
+                groups.append((folder, rules))
             }
         }
         return groups
@@ -971,19 +971,28 @@ final class AppModel: ObservableObject {
                 reloadFolders()
             }
             try db.withLock { db in
-                let existingRules = try db.listRules(folderId: folder.id)
+                let existingIds = Set(try db.listRules(folderId: folder.id).map(\.id))
                 var catchAllIds = Set<String>()
-                for (recipe, draft) in group.rules {
+                var recipes: [OnboardingRecipe] = []
+                for (recipe, _) in group.rules where !recipes.contains(recipe) { recipes.append(recipe) }
+                for recipe in recipes {
+                    // The ids of the rules a recipe made, comma-separated.
                     let key = "onboarding_recipe_\(recipe.rawValue)"
-                    if let ruleId = try db.getSetting(key), existingRules.contains(where: { $0.id == ruleId }) {
-                        if recipe.isCatchAll { catchAllIds.insert(ruleId) }
+                    let installedIds = (try db.getSetting(key) ?? "").split(separator: ",").map(String.init)
+                    let stillThere = installedIds.filter(existingIds.contains)
+                    if !stillThere.isEmpty {
+                        if recipe.isCatchAll { catchAllIds.formUnion(stillThere) }
                         continue
                     }
-                    var rule = draft
-                    rule.folderId = folder.id
-                    try db.insertRule(rule, isPro: isPro)
-                    try db.setSetting(key, rule.id)
-                    if recipe.isCatchAll { catchAllIds.insert(rule.id) }
+                    var ids: [String] = []
+                    for case let (ruleRecipe, draft) in group.rules where ruleRecipe == recipe {
+                        var rule = draft
+                        rule.folderId = folder.id
+                        try db.insertRule(rule, isPro: isPro)
+                        ids.append(rule.id)
+                    }
+                    try db.setSetting(key, ids.joined(separator: ","))
+                    if recipe.isCatchAll { catchAllIds.formUnion(ids) }
                 }
                 let rules = try db.listRules(folderId: folder.id)
                 if let order = OnboardingRecipe.orderPuttingCatchAllLast(rules, catchAllIds: catchAllIds) {

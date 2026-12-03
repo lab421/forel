@@ -220,6 +220,7 @@ private struct OnboardingRecipesStep: View {
 private struct RecipeCard: View {
     @Binding var selection: AppModel.RecipeSelection
     @Binding var isIncluded: Bool
+    @EnvironmentObject private var model: AppModel
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
@@ -231,6 +232,11 @@ private struct RecipeCard: View {
                     .font(.system(size: 12))
                     .foregroundStyle(ForelTheme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
+                if selection.recipe == .invoices, !model.isPro {
+                    Label(L10n.string("onboarding_invoices_ocr_pro"), systemImage: "text.viewfinder")
+                        .font(.system(size: 11))
+                        .foregroundStyle(ForelTheme.pro)
+                }
                 HStack(spacing: 6) {
                     Text(L10n.string("onboarding_from_to", folderName(selection.source), destinationText))
                         .font(.system(size: 11))
@@ -273,6 +279,7 @@ private struct RecipeCard: View {
         case .invoices: return L10n.string("onboarding_destination_by_year", base)
         case .screenshots: return L10n.string("onboarding_destination_by_month", base)
         case .downloadsByKind: return L10n.string("onboarding_destination_by_kind", base)
+        case .archivesAndInstallers: return FileManager.default.displayName(atPath: selection.destination)
         }
     }
 
@@ -294,6 +301,7 @@ extension OnboardingRecipe {
         case .invoices: L10n.string("onboarding_recipe_invoices_title")
         case .screenshots: L10n.string("onboarding_recipe_screenshots_title")
         case .downloadsByKind: L10n.string("onboarding_recipe_downloads_title")
+        case .archivesAndInstallers: L10n.string("onboarding_recipe_installers_title")
         }
     }
 
@@ -302,6 +310,7 @@ extension OnboardingRecipe {
         case .invoices: L10n.string("onboarding_recipe_invoices_message")
         case .screenshots: L10n.string("onboarding_recipe_screenshots_message")
         case .downloadsByKind: L10n.string("onboarding_recipe_downloads_message")
+        case .archivesAndInstallers: L10n.string("onboarding_recipe_installers_message")
         }
     }
 
@@ -310,6 +319,7 @@ extension OnboardingRecipe {
         case .invoices: L10n.plural("onboarding_count_invoices", count)
         case .screenshots: L10n.plural("onboarding_count_screenshots", count)
         case .downloadsByKind: L10n.plural("onboarding_count_downloads", count)
+        case .archivesAndInstallers: L10n.plural("onboarding_count_installers", count)
         }
     }
 }
@@ -403,7 +413,7 @@ private struct OnboardingPreviewStep: View {
         let clock = ContinuousClock()
         let start = clock.now
         let task = Task.detached(priority: .userInitiated) {
-            OnboardingPreview.scan(rulesByFolder: groups, isPro: isPro, isCancelled: { Task.isCancelled })
+            OnboardingPreview.scan(rulesByFolder: groups, isPro: isPro, keepPerRecipe: 2, isCancelled: { Task.isCancelled })
         }
         scanTask = task
         let ticker = Task { @MainActor in
@@ -455,18 +465,15 @@ private struct OnboardingPreviewStep: View {
         .padding(.top, result.total > 0 ? 0 : 40)
 
         if result.total > 0 {
-            HStack(spacing: 10) {
-                ForEach(selections, id: \.recipe) { selection in
-                    let count = result.counts[selection.recipe] ?? 0
-                    HStack(spacing: 6) {
-                        Image(systemName: selection.recipe.style.symbol)
-                            .foregroundStyle(selection.recipe.style.color)
-                        Text(selection.recipe.countText(count))
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { chips(result) }
+                Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                    let pairs = stride(from: 0, to: selections.count, by: 2).map { Array(selections[$0..<min($0 + 2, selections.count)]) }
+                    ForEach(pairs.indices, id: \.self) { row in
+                        GridRow {
+                            ForEach(pairs[row], id: \.recipe) { chip($0, result: result) }
+                        }
                     }
-                    .font(.system(size: 12, weight: .medium))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(selection.recipe.style.color.opacity(0.12)))
                 }
             }
 
@@ -509,6 +516,26 @@ private struct OnboardingPreviewStep: View {
                     .buttonStyle(PrimaryButtonStyle())
             }
         }
+    }
+
+    @ViewBuilder
+    private func chips(_ result: OnboardingPreviewResult) -> some View {
+        ForEach(selections, id: \.recipe) { chip($0, result: result) }
+    }
+
+    /// A recipe and how many files it would have taken.
+    private func chip(_ selection: AppModel.RecipeSelection, result: OnboardingPreviewResult) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: selection.recipe.style.symbol)
+                .foregroundStyle(selection.recipe.style.color)
+            Text(selection.recipe.countText(result.counts[selection.recipe] ?? 0))
+                .lineLimit(1)
+        }
+        .font(.system(size: 12, weight: .medium))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Capsule().fill(selection.recipe.style.color.opacity(0.12)))
+        .fixedSize()
     }
 
     /// Closes the sheet, then offers Pro once it's gone: a sheet can't be
@@ -594,7 +621,7 @@ private struct FoundFilesPreview: View {
                             .offset(y: appeared ? 0 : 6)
                             .animation(
                                 reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.85)
-                                    .delay(Double(section * 3 + index) * 0.05),
+                                    .delay(Double(section * 2 + index) * 0.05),
                                 value: appeared
                             )
                     }
@@ -654,8 +681,8 @@ private struct FoundFileRow: View {
     }
 
     private var destinationFolder: String {
-        guard let destination = match.destination else { return "—" }
-        return ((destination as NSString).deletingLastPathComponent as NSString).abbreviatingWithTildeInPath
+        guard let folder = match.destinationFolder else { return "—" }
+        return (folder as NSString).abbreviatingWithTildeInPath
     }
 }
 

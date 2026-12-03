@@ -25,6 +25,7 @@ extension OnboardingRecipeStyle {
     static let invoices = OnboardingRecipeStyle(symbol: "doc.richtext", color: .orange)
     static let screenshots = OnboardingRecipeStyle(symbol: "camera.viewfinder", color: .teal)
     static let downloads = OnboardingRecipeStyle(symbol: "square.grid.2x2", color: .purple)
+    static let installers = OnboardingRecipeStyle(symbol: "shippingbox", color: .green)
 }
 
 struct OnboardingRecipeStyle {
@@ -196,7 +197,7 @@ struct RecipeThumbnail: View {
                 }
             }
         }
-        .frame(width: 92, height: 76)
+        .frame(width: 86, height: 68)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityHidden(true)
     }
@@ -207,6 +208,7 @@ struct RecipeThumbnail: View {
         case .invoices: invoice(phase)
         case .screenshots: screenshot(phase)
         case .downloadsByKind: downloads(phase)
+        case .archivesAndInstallers: installer(phase)
         }
     }
 
@@ -277,6 +279,38 @@ struct RecipeThumbnail: View {
         }
     }
 
+    /// An app pops out of its archive and flies into Applications, while the
+    /// emptied archive fades away to the Trash.
+    private func installer(_ phase: Int) -> some View {
+        ZStack {
+            Image(systemName: "folder.fill")
+                .font(.system(size: 26))
+                .foregroundStyle(recipe.style.color.gradient)
+                .overlay(
+                    Image(systemName: "app.fill")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.white)
+                        .offset(y: 2)
+                )
+                .offset(x: 22, y: 14)
+                .scaleEffect(phase == 2 ? 1.12 : 1)
+            Image(systemName: "doc.zipper")
+                .font(.system(size: 26, weight: .regular))
+                .foregroundStyle(recipe.style.color)
+                .offset(x: -16, y: 6)
+                .scaleEffect(phase == 1 ? 1.1 : 1)
+                .opacity(phase >= 2 ? 0 : 1)
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(LinearGradient(colors: [.green.opacity(0.85), .teal.opacity(0.8)], startPoint: .top, endPoint: .bottom))
+                .frame(width: 20, height: 20)
+                .overlay(Image(systemName: "sparkles").font(.system(size: 9, weight: .bold)).foregroundStyle(.white))
+                .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                .offset(x: phase >= 2 ? 22 : -16, y: phase == 0 ? 6 : (phase == 1 ? -16 : 10))
+                .scaleEffect(phase == 0 ? 0.3 : (phase >= 2 ? 0.4 : 1))
+                .opacity(phase == 0 || phase >= 2 ? 0 : 1)
+        }
+    }
+
     /// Scattered downloads gather into a tidy grid.
     private func downloads(_ phase: Int) -> some View {
         let symbols = ["photo", "doc.zipper", "film", "doc.text"]
@@ -308,6 +342,7 @@ extension OnboardingRecipe {
         case .invoices: .invoices
         case .screenshots: .screenshots
         case .downloadsByKind: .downloads
+        case .archivesAndInstallers: .installers
         }
     }
 }

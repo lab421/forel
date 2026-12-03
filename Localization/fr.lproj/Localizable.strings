@@ -305,6 +305,7 @@
 // Rule conditions
 "condition_name" = "Nom";
 "condition_comment" = "Commentaire";
+"condition_screenshot" = "Capture d’écran";
 "condition_kind" = "Type";
 "condition_size" = "Taille";
 "condition_color_label" = "Étiquette de couleur";
@@ -320,6 +321,7 @@
 
 // Rule condition help
 "condition_help_matches_locked_checkbox_finders" = "Correspond à la case Verrouillé de la fenêtre Lire les informations du Finder, indépendamment des autorisations de lecture et d’écriture.";
+"condition_help_screenshot" = "Correspond aux captures et enregistrements d’écran faits par votre Mac, quels que soient leur nom et la langue de macOS.";
 "condition_help_matches_finder_comment_shown" = "Correspond au commentaire Finder affiché dans Lire les informations. Les fichiers sans commentaire sont traités comme ayant un commentaire vide.";
 "condition_help_uses_last_opened_date" = "Utilise la date de dernière ouverture enregistrée par macOS, et non le dernier accès au système de fichiers. Les éléments sans cette date ne correspondent pas.";
 "condition_help_matches_finder_tags_shown" = "Correspond aux tags Finder affichés dans Lire les informations, pas aux autres métadonnées du fichier.";
@@ -556,7 +558,7 @@
 "sync_cannot_check_whether_still" = "Impossible de vérifier si %@ existe toujours : %@ Le nettoyage de la synchronisation a été arrêté.";
 
 // Rule problems
-"rule_problem_locked_requires_true_false" = "Verrouillé requiert vrai ou faux";
+"rule_problem_requires_true_false" = "%@ requiert vrai ou faux";
 "rule_problem_condition_value_cannot_empty" = "La valeur de la condition ne peut pas être vide";
 "rule_problem_duration_must_be_least_one" = "La durée doit être d’au moins 1";
 "rule_problem_regex_pattern_is_invalid" = "L’expression régulière n’est pas valide";
@@ -798,11 +800,14 @@
 "onboarding_recipes_title" = "De quoi Forel doit-il s’occuper ?";
 "onboarding_recipes_message" = "Commencez par celles-ci. Vous pourrez les modifier, ou ajouter vos propres règles, à tout moment.";
 "onboarding_recipe_invoices_title" = "Factures et reçus";
-"onboarding_recipe_invoices_message" = "Les PDF téléchargés qui mentionnent une facture ou un reçu sont classés par année.";
+"onboarding_recipe_invoices_message" = "Les PDF téléchargés qui mentionnent une facture ou un reçu sont renommés avec leur date et classés par année.";
 "onboarding_recipe_screenshots_title" = "Captures d’écran";
 "onboarding_recipe_screenshots_message" = "Les captures d’écran quittent le Bureau pour un dossier par mois.";
 "onboarding_recipe_downloads_title" = "Ranger Téléchargements";
-"onboarding_recipe_downloads_message" = "Tout le reste de Téléchargements est trié dans des dossiers par type : images, PDF, archives…";
+"onboarding_recipe_downloads_message" = "Les fichiers de Téléchargements sont triés dans des dossiers par type : images, PDF, documents, archives…";
+"onboarding_recipe_installers_title" = "Archives et installeurs";
+"onboarding_recipe_installers_message" = "Les archives zip sont ouvertes, et les apps des images disque sont installées dans Applications. L’archive ou l’image disque part ensuite à la Corbeille.";
+"onboarding_invoices_ocr_pro" = "Les factures scannées aussi, avec la reconnaissance de texte de Forel Pro";
 "onboarding_from_to" = "%1$@ → %2$@";
 "onboarding_destination_by_year" = "%@, par année";
 "onboarding_destination_by_month" = "%@, par mois";
@@ -813,6 +818,8 @@
 "onboarding_rule_invoices" = "Factures et reçus";
 "onboarding_rule_screenshots" = "Captures d’écran";
 "onboarding_rule_downloads_by_kind" = "Trier les téléchargements par type";
+"onboarding_rule_unzip_archives" = "Décompresser les archives";
+"onboarding_rule_install_disk_images" = "Installer les apps des images disque";
 "onboarding_scanning" = "Examen de vos dossiers…";
 "onboarding_preview_access" = "macOS peut vous demander d’autoriser Forel à accéder à ces dossiers. Forel les lit uniquement sur votre Mac.";
 "onboarding_files_ready_one" = "Forel aurait rangé %@ fichier pour vous";
@@ -824,6 +831,8 @@
 "onboarding_count_screenshots_other" = "%@ captures d’écran";
 "onboarding_count_downloads_one" = "%@ téléchargement";
 "onboarding_count_downloads_other" = "%@ téléchargements";
+"onboarding_count_installers_one" = "%@ archive ou installeur";
+"onboarding_count_installers_other" = "%@ archives et installeurs";
 "onboarding_more_files_one" = "Et %@ autre fichier";
 "onboarding_more_files_other" = "Et %@ autres fichiers";
 "onboarding_nothing_to_tidy" = "Rien à ranger pour le moment. Forel s’occupera des nouveaux fichiers dès leur arrivée.";

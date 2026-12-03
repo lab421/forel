@@ -17,13 +17,15 @@
 import Foundation
 
 /// Ready-made rules offered by the welcome flow, each solving one everyday
-/// chore. They only use Free features and the two folders Free watches
-/// (Downloads and the screenshot folder, usually the Desktop), so a new user
-/// gets a working setup without hitting a limit.
+/// chore Mac users most often automate. They only use Free features and the
+/// two folders Free watches (Downloads and the screenshot folder, usually the
+/// Desktop), so a new user gets a working setup without hitting a limit.
 public enum OnboardingRecipe: String, CaseIterable, Identifiable, Sendable {
+    // The order the welcome flow lists them in.
+    case downloadsByKind = "downloads_by_kind"
     case invoices
     case screenshots
-    case downloadsByKind = "downloads_by_kind"
+    case archivesAndInstallers = "archives_and_installers"
 
     public var id: String { rawValue }
 
@@ -32,10 +34,6 @@ public enum OnboardingRecipe: String, CaseIterable, Identifiable, Sendable {
     /// receives don't follow the app's language. Accented letters are written
     /// both composed and decomposed, the form file names come back in.
     public static let invoiceTextPattern = #"(?i)\b(invoice|receipt|facture|re(?:\x{00E7}|c\x{0327})u|factura|recibo|rechnung|quittung)\b"#
-
-    /// The name macOS gives screenshots, in the same languages, older
-    /// "Screen Shot" included. Both apostrophes, as French macOS uses "’".
-    public static let screenshotNamePattern = #"^(Screenshot|Screen Shot|Capture d['\x{2019}](?:\x{00E9}|e\x{0301})cran|Captura de pantalla|Bildschirmfoto)"#
 
     /// Where screenshots are saved when the user changed it in the
     /// Screenshot app (Options > Save to), `nil` for the default (Desktop).
@@ -59,7 +57,7 @@ public enum OnboardingRecipe: String, CaseIterable, Identifiable, Sendable {
     /// The folder the recipe watches.
     public func sourceFolder(home: String = NSHomeDirectory(), screenshotLocation: String? = nil) -> String {
         switch self {
-        case .invoices, .downloadsByKind:
+        case .invoices, .downloadsByKind, .archivesAndInstallers:
             return (home as NSString).appendingPathComponent("Downloads")
         case .screenshots:
             return screenshotLocation ?? (home as NSString).appendingPathComponent("Desktop")
@@ -69,7 +67,7 @@ public enum OnboardingRecipe: String, CaseIterable, Identifiable, Sendable {
     /// Where matching files go unless the user picks another folder. Names
     /// stay in English: they end up on disk. Screenshots saved to a folder
     /// of the user's own are filed by month inside it; from the Desktop,
-    /// they go to Pictures.
+    /// they go to Pictures. Apps from disk images go to Applications.
     public func defaultDestination(home: String = NSHomeDirectory(), screenshotLocation: String? = nil) -> String {
         switch self {
         case .invoices:
@@ -82,79 +80,105 @@ public enum OnboardingRecipe: String, CaseIterable, Identifiable, Sendable {
             return destination(in: (home as NSString).appendingPathComponent("Pictures/Screenshots"))
         case .downloadsByKind:
             return destination(in: (home as NSString).appendingPathComponent("Downloads"))
+        case .archivesAndInstallers:
+            return "/Applications"
         }
     }
 
     /// The destination when the user picks `folder`: files keep being
     /// grouped the recipe's way inside it (by year, month, or kind).
     public func destination(in folder: String) -> String {
-        (folder as NSString).appendingPathComponent(destinationSubfolder)
+        guard let destinationSubfolder else { return folder }
+        return (folder as NSString).appendingPathComponent(destinationSubfolder)
     }
 
     /// The folder the recipe picks: `destination` without its grouping.
     public func baseFolder(of destination: String) -> String {
-        guard (destination as NSString).lastPathComponent == destinationSubfolder else { return destination }
+        guard let destinationSubfolder, (destination as NSString).lastPathComponent == destinationSubfolder else { return destination }
         return (destination as NSString).deletingLastPathComponent
     }
 
-    private var destinationSubfolder: String {
+    private var destinationSubfolder: String? {
         switch self {
         case .invoices: return "{year}"
         case .screenshots: return "{year}-{month}"
         case .downloadsByKind: return "{kind}"
+        case .archivesAndInstallers: return nil
         }
     }
 
-    /// The name the created rule gets, in the app's language. It is the
-    /// user's from then on and can be renamed.
-    public var ruleName: String {
-        switch self {
-        case .invoices: return L10n.string("onboarding_rule_invoices")
-        case .screenshots: return L10n.string("onboarding_rule_screenshots")
-        case .downloadsByKind: return L10n.string("onboarding_rule_downloads_by_kind")
-        }
-    }
+    /// Renamed invoices start with the day they arrived: "2026-11-28 order-1234.pdf".
+    public static let invoiceRenamePattern = "{date_created} {name}"
 
     /// `downloadsByKind` takes every file, so it must come after the other
     /// recipes sharing its folder, or it would file their files first.
     public var isCatchAll: Bool { self == .downloadsByKind }
 
-    /// The rule, enabled, for the current folder only.
-    public func makeRule(folderId: String, destination: String, name: String? = nil) -> Rule {
-        let ruleId = UUID().uuidString
-        let conditions: [Condition]
+    /// The recipe's rules, enabled, for the current folder only. Names are in
+    /// the app's language; they are the user's from then on.
+    public func makeRules(folderId: String, destination: String) -> [Rule] {
         switch self {
         case .invoices:
-            conditions = [
-                Condition(ruleId: ruleId, kind: .kind, operator: .is, value: "pdf"),
-                Condition(ruleId: ruleId, kind: .contents, operator: .matchesRegex, value: Self.invoiceTextPattern),
-            ]
+            return [Self.rule(folderId: folderId, name: L10n.string("onboarding_rule_invoices"), conditions: { id in [
+                Condition(ruleId: id, kind: .kind, operator: .is, value: "pdf"),
+                Condition(ruleId: id, kind: .contents, operator: .matchesRegex, value: Self.invoiceTextPattern),
+            ] }, actions: { id in [
+                Action(ruleId: id, kind: .rename, params: .object([ActionParam.pattern: .string(Self.invoiceRenamePattern)]), position: 0),
+                Action(ruleId: id, kind: .moveToFolder, params: .object([ActionParam.destination: .string(destination)]), position: 1),
+            ] })]
         case .screenshots:
-            conditions = [
-                Condition(ruleId: ruleId, kind: .kind, operator: .is, value: "image"),
-                Condition(ruleId: ruleId, kind: .name, operator: .matchesRegex, value: Self.screenshotNamePattern),
-            ]
+            return [Self.rule(folderId: folderId, name: L10n.string("onboarding_rule_screenshots"), conditions: { id in [
+                // Images only: screen recordings carry the same mark.
+                Condition(ruleId: id, kind: .kind, operator: .is, value: "image"),
+                Condition(ruleId: id, kind: .screenshot, operator: .isTrue, value: ""),
+            ] }, actions: { id in [
+                Action(ruleId: id, kind: .moveToFolder, params: .object([ActionParam.destination: .string(destination)]), position: 0),
+            ] })]
         case .downloadsByKind:
             // Folders stay, among them the ones this rule files into.
-            conditions = [
-                Condition(ruleId: ruleId, kind: .kind, operator: .isNot, value: "folder"),
+            return [Self.rule(folderId: folderId, name: L10n.string("onboarding_rule_downloads_by_kind"), conditions: { id in [
+                Condition(ruleId: id, kind: .kind, operator: .isNot, value: "folder"),
+            ] }, actions: { id in [
+                Action(ruleId: id, kind: .moveToFolder, params: .object([ActionParam.destination: .string(destination)]), position: 0),
+            ] })]
+        case .archivesAndInstallers:
+            // Uncompress moves the archive to the Trash once its contents are
+            // out. An empty install folder means Applications.
+            let installFolder = destination == "/Applications" ? "" : destination
+            return [
+                Self.rule(folderId: folderId, name: L10n.string("onboarding_rule_unzip_archives"), conditions: { id in [
+                    Condition(ruleId: id, kind: .extension_, operator: .is, value: "zip"),
+                ] }, actions: { id in [
+                    Action(ruleId: id, kind: .uncompress, params: .object([:]), position: 0),
+                ] }),
+                Self.rule(folderId: folderId, name: L10n.string("onboarding_rule_install_disk_images"), conditions: { id in [
+                    Condition(ruleId: id, kind: .extension_, operator: .is, value: "dmg"),
+                ] }, actions: { id in [
+                    Action(ruleId: id, kind: .installDiskImage, params: .object([
+                        ActionParam.destination: .string(installFolder),
+                        ActionParam.deleteDiskImageAfterInstall: .bool(true),
+                    ]), position: 0),
+                ] }),
             ]
         }
-        let action = Action(
-            ruleId: ruleId,
-            kind: .moveToFolder,
-            params: .object([ActionParam.destination: .string(destination)]),
-            position: 0
-        )
+    }
+
+    private static func rule(
+        folderId: String,
+        name: String,
+        conditions: (String) -> [Condition],
+        actions: (String) -> [Action]
+    ) -> Rule {
+        let id = UUID().uuidString
         return Rule(
-            id: ruleId,
+            id: id,
             folderId: folderId,
-            name: name ?? ruleName,
+            name: name,
             enabled: true,
             conditionMatch: .all,
             recursionDepth: 0,
-            conditions: conditions,
-            actions: [action]
+            conditions: conditions(id),
+            actions: actions(id)
         )
     }
 
@@ -176,8 +200,9 @@ public struct OnboardingPreviewResult: Equatable, Sendable {
         public let path: String
         public let name: String
         public let recipe: OnboardingRecipe
-        /// Where the file would land, `nil` when the move couldn't be planned.
-        public let destination: String?
+        /// The folder the file (or, for a disk image, its app) would land
+        /// in, `nil` when the action couldn't be planned.
+        public let destinationFolder: String?
         public var id: String { path }
     }
 
@@ -234,7 +259,7 @@ public enum OnboardingPreview {
                         path: preview.path,
                         name: preview.name,
                         recipe: recipe,
-                        destination: first.actions.first?.targetPath
+                        destinationFolder: destinationFolder(of: first.actions)
                     ))
                 }
                 return true
@@ -242,5 +267,12 @@ public enum OnboardingPreview {
             result.checked += checked
         }
         return result
+    }
+
+    /// Where a file ends up after `actions`: the folder of the last planned
+    /// file, or the install folder itself for a disk image.
+    static func destinationFolder(of actions: [ActionPreview]) -> String? {
+        guard let last = actions.last(where: { $0.targetPath != nil }), let target = last.targetPath else { return nil }
+        return last.kind == .installDiskImage ? target : (target as NSString).deletingLastPathComponent
     }
 }
