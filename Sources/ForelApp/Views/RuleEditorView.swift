@@ -1453,9 +1453,16 @@ private struct ActionOptionsView: View {
 
     private var conflictResolutionOptions: some View {
         let defaultResolution = action.kind == .importToLibrary || action.kind == .rename ? MoveConflictResolution.skip.rawValue : MoveConflictResolution.rename.rawValue
-        let options = action.kind == .importToLibrary
-            ? MoveConflictResolution.allCases.filter { $0 != .rename }.map(\.rawValue)
-            : MoveConflictResolution.allCases.map(\.rawValue)
+        let options: [String]
+        switch action.kind {
+        case .importToLibrary:
+            options = MoveConflictResolution.allCases.filter { $0 != .rename }.map(\.rawValue)
+        case .rename:
+            // Keep both last: Replace and Skip stay in Move and Copy's order.
+            options = (MoveConflictResolution.allCases.filter { $0 != .rename } + [.rename]).map(\.rawValue)
+        default:
+            options = MoveConflictResolution.allCases.map(\.rawValue)
+        }
         return VStack(alignment: .leading, spacing: 6) {
             Text(L10n.string("rule_editor_if_file_already_exists"))
                 .font(.system(size: 11, weight: .medium))
