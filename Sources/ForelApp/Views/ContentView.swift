@@ -83,6 +83,9 @@ struct ContentView: View {
         .sheet(item: $model.proUpgrade) { context in
             ProUpgradeView(context: context)
         }
+        .sheet(isPresented: $model.showsOnboarding) {
+            OnboardingView()
+        }
         // ForelTheme.accent is a plain static var, not observable; bumping the
         // identity here forces every descendant to rebuild and re-read it.
         .id(model.accentVersion)

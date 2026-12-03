@@ -305,6 +305,8 @@ struct RuleListView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(ForelTheme.secondaryText)
                     .multilineTextAlignment(.center)
+                startFromRecipeButton
+                    .padding(.top, 8)
             } else {
                 Image(systemName: "list.bullet.rectangle")
                     .font(.system(size: 28))
@@ -332,10 +334,20 @@ struct RuleListView: View {
                 .padding(.top, 8)
                 .disabled(!model.canAddRule)
                 .opacity(model.canAddRule ? 1 : 0.45)
+                startFromRecipeButton
             }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 50)
+    }
+
+    private var startFromRecipeButton: some View {
+        Button {
+            model.showsOnboarding = true
+        } label: {
+            Label(L10n.string("onboarding_start_from_recipe"), systemImage: "wand.and.stars")
+        }
+        .buttonStyle(SecondaryButtonStyle())
     }
 }
 

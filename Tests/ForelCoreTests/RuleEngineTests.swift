@@ -714,6 +714,26 @@ import Foundation
         #expect(preview?.rules[0].actions[1].sourcePath == moved)
     }
 
+    /// A file moved out of the watched folder is no longer the folder's:
+    /// its later rules leave it alone, in Run Now/watching and in Dry Run.
+    @Test func laterRulesSkipAFileMovedOutOfTheWatchedFolder() throws {
+        let outside = TempDir()
+        let root = TempDir()
+        let file = root.file("bill.pdf", contents: "pdf")
+        let destination = outside.dir("Bills")
+        var first = makeRule(name: "bills", conditions: [makeCondition(.extension_, .is, "pdf")])
+        first.actions = [makeAction(.moveToFolder, .object(["destination": .string(destination)]), ruleId: first.id)]
+        var second = makeRule(name: "everything", conditions: [makeCondition(.kind, .isNot, "folder")])
+        second.actions = [makeAction(.moveToFolder, .object(["destination": .string(root.dir("Sorted"))]), ruleId: second.id)]
+
+        let preview = try #require(RuleEngine.previewFile(path: file, depth: 0, rules: [first, second], root: root.path))
+        #expect(preview.rules.map(\.ruleId) == [first.id])
+
+        let result = RuleEngine.run(path: file, depth: 0, rules: [first, second], batchId: "batch", root: root.path)
+        #expect(result.matched == ["bills"])
+        #expect(FileManager.default.fileExists(atPath: (destination as NSString).appendingPathComponent("bill.pdf")))
+    }
+
     @Test func runMoveToFolderContinuesLaterActionsOnMovedPath() throws {
         let dir = TempDir()
         let destination = dir.dir("PDF")

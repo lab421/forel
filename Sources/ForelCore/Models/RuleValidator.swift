@@ -26,9 +26,9 @@ public enum RuleValidator {
 
     public static func validate(_ conditions: [Condition]) -> [Issue] {
         conditions.compactMap { condition in
-            if condition.kind == .locked {
+            if condition.kind.baseValueKind == .none {
                 return condition.kind.validOperators.contains(condition.operator)
-                    ? nil : Issue(message: L10n.string("rule_problem_locked_requires_true_false"))
+                    ? nil : Issue(message: L10n.string("rule_problem_requires_true_false", condition.kind.label))
             }
             if condition.value.trimmingCharacters(in: .whitespaces).isEmpty {
                 return Issue(message: L10n.string("rule_problem_condition_value_cannot_empty"))

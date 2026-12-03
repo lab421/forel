@@ -66,6 +66,7 @@ public enum ConditionKind: String, Codable, Equatable, Sendable {
     case name
     case comment
     case locked
+    case screenshot
     case extension_ = "extension"
     case kind
     case sizeBytes = "size_bytes"
