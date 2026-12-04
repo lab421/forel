@@ -126,6 +126,11 @@ final class AppModel: ObservableObject {
     /// activity. A burst of files makes one bump, not one per file.
     @Published private(set) var watcherHistoryRevision = 0
     private var watcherHistoryRevisionTask: Task<Void, Never>?
+    /// When Forel was last seen running, read at launch: the files that
+    /// arrived since are caught up once the license is known.
+    private var pendingCatchUpSince: Date?
+    private var lastSeenTimer: Timer?
+    private static let lastSeenKey = "last_seen_at"
 
     init() throws {
         let appSupportRoot = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -185,6 +190,8 @@ final class AppModel: ObservableObject {
 
         self.ruleExpansionPreferences = db.withLock { db in RuleExpansionPreferences.load(from: db) }
 
+        pendingCatchUpSince = db.withLock { db in (try? db.getSetting(Self.lastSeenKey)).flatMap { Double($0) } }
+            .map(Date.init(timeIntervalSince1970:))
         coordinator.setProAccess(isPro)
         reloadFolders()
         startHistoryCleanupTimer()
@@ -473,6 +480,32 @@ final class AppModel: ObservableObject {
         coordinator.setProAccess(!limited)
         refreshWatching()
         reloadRules()
+        catchUpAfterDowntime()
+    }
+
+    /// Once per launch, when the license is known so Pro rules run too: the
+    /// files that arrived in the watched folders while Forel wasn't running
+    /// get their rules. Nothing on a first launch (there's no "while"), nor
+    /// when watching is paused. Only then does Forel start noting that it
+    /// runs, so a crash before this point can't skip those files.
+    private func catchUpAfterDowntime() {
+        guard lastSeenTimer == nil else { return }
+        if let since = pendingCatchUpSince, isWatchingAllowed, !registeredWatchPaths.isEmpty {
+            coordinator.catchUp(watchedFolders: Array(registeredWatchPaths), arrivedAfter: since)
+        }
+        pendingCatchUpSince = nil
+        recordLastSeen()
+        lastSeenTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.recordLastSeen() }
+        }
+    }
+
+    /// Notes that Forel is running, paused or not: files that arrive while
+    /// it runs are the watcher's, not the next launch's catch-up.
+    func recordLastSeen() {
+        guard lastSeenTimer != nil || pendingCatchUpSince == nil else { return }
+        let now = String(Date().timeIntervalSince1970)
+        db.withLock { db in try? db.setSetting(Self.lastSeenKey, now) }
     }
 
     private func refreshWatching() {
@@ -676,6 +709,38 @@ final class AppModel: ObservableObject {
         do { try db.withLock { db in try db.toggleRule(rule.id, enabled: enabled) } }
         catch { showError(error) }
         reloadRules()
+    }
+
+    func deleteRules(_ ruleIDs: Set<String>) {
+        guard !ruleIDs.isEmpty else { return }
+        do { try db.withLock { db in try db.deleteRules(ruleIDs) } }
+        catch { showError(error) }
+        clearRuleExpansionState(ruleIDs)
+        reloadRules()
+    }
+
+    /// Enables or disables the selected rules. Without Pro, enabling skips the
+    /// rules that need a Pro feature and offers the upgrade instead.
+    func toggleRules(_ ruleIDs: Set<String>, enabled: Bool) {
+        let selected = rules.filter { ruleIDs.contains($0.id) }
+        guard let first = selected.first else { return }
+        var ids = Set(selected.map(\.id))
+        var blockedFeature: ProFeature?
+        if enabled, !isPro {
+            guard FreePlan.allows(folderID: first.folderId, folders: folders, isPro: false) else {
+                proUpgrade = .folders
+                return
+            }
+            for rule in selected {
+                guard let feature = FreePlan.requiredFeature(for: rule) else { continue }
+                ids.remove(rule.id)
+                if blockedFeature == nil { blockedFeature = feature }
+            }
+        }
+        do { try db.withLock { db in try db.toggleRules(ids, enabled: enabled) } }
+        catch { showError(error) }
+        reloadRules()
+        if let blockedFeature { proUpgrade = .feature(blockedFeature) }
     }
 
     func reorderRules(_ ruleIds: [String]) {

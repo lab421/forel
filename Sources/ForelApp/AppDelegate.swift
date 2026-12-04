@@ -155,6 +155,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         applyLicense()
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        model?.recordLastSeen()
+    }
+
     /// Opening Forel straight from the mounted installer disk image (before
     /// dragging it to Applications) is the most common way a first launch
     /// ends up somewhere macOS gates behind a permission prompt — `/Volumes`

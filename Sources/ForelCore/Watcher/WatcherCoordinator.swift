@@ -406,9 +406,30 @@ public final class WatcherCoordinator: @unchecked Sendable {
         }
     }
 
+    /// Forel wasn't running since `since` (it was quit, crashed, or the Mac
+    /// was off): runs the rules of `roots` on the items added to them after
+    /// that, as the watcher would have. Items that were already there stay
+    /// put, and items already handled and unchanged are skipped.
+    public func catchUp(watchedFolders roots: [String], arrivedAfter since: Date) {
+        processingQueue.async { [weak self] in
+            for root in roots {
+                self?.handleRescanSubtree(root: root, waitsForSettledFiles: true, arrivedAfter: since)
+            }
+        }
+    }
+
+    /// When `path` was added to its folder, or else created: the volume may
+    /// not record the date added.
+    static func arrived(_ path: String, after since: Date) -> Bool {
+        let date = ConditionEvaluator.dateAdded(path: path)
+            ?? (try? FileManager.default.attributesOfItem(atPath: path))?[.creationDate] as? Date
+        return date.map { $0 >= since } ?? false
+    }
+
     /// `skipsKnownItems` leaves out what the watcher already evaluated under
     /// another path, e.g. files inside a folder that was renamed.
-    private func handleRescanSubtree(root: String, waitsForSettledFiles: Bool, skipsKnownItems: Bool = false, syncOnly: Bool = false) {
+    /// `arrivedAfter` leaves out the items added before that date.
+    private func handleRescanSubtree(root: String, waitsForSettledFiles: Bool, skipsKnownItems: Bool = false, syncOnly: Bool = false, arrivedAfter: Date? = nil) {
         guard FileManager.default.fileExists(atPath: root) else { return }
         guard isRealDirectory(root) else {
             handle(event: syncOnly ? .pathModified(root) : .pathArrived(root), waitsForSettledFiles: waitsForSettledFiles)
@@ -431,6 +452,7 @@ public final class WatcherCoordinator: @unchecked Sendable {
         // live arrival can, so each one goes through the same wait.
         let process: (String, Int) -> Void = { [self] path, depth in
             if skipsKnownItems, wasEvaluatedBefore(path) { return }
+            if let arrivedAfter, !Self.arrived(path, after: arrivedAfter) { return }
             if waitsForSettledFiles {
                 awaitSettled(path, includingContents: false, syncOnly: syncOnly)
             } else {

@@ -85,7 +85,11 @@
 "rule_list_rules_selected_one" = "%@ rule selected";
 "rule_list_rules_selected_other" = "%@ rules selected";
 "rule_list_copy_rules_to_folder" = "Copy rules to folder…";
+"rule_list_select_all" = "Select all";
 "rule_list_deselect_all" = "Deselect all";
+"rule_list_enable_rules" = "Enable";
+"rule_list_disable_rules" = "Disable";
+"rule_list_delete_rules_menu" = "Delete…";
 "rule_list_kept_pro_running" = "Kept for Pro — not running";
 "rule_list_created_newer_version_forel" = "Created with a newer version of Forel — not running. Update Forel to run or edit it.";
 "rule_list_show_in_activity" = "Show in Activity";
@@ -115,6 +119,12 @@
 "rule_list_delete_confirm_title" = "Delete this rule?";
 "rule_list_delete_confirm_title_named" = "Delete the rule “%@”?";
 "rule_list_delete_confirm_message" = "Its %1$@ and %2$@ are deleted, and this can't be undone. Files it already processed stay where they are, and its past activity is kept.";
+"rule_list_delete_rules_one" = "Delete Rule";
+"rule_list_delete_rules_other" = "Delete %@ Rules";
+"rule_list_delete_rules_confirm_title_one" = "Delete this rule?";
+"rule_list_delete_rules_confirm_title_other" = "Delete %@ rules?";
+"rule_list_delete_rules_confirm_message_one" = "Its conditions and actions are deleted, and this can't be undone. Files it already processed stay where they are, and its past activity is kept.";
+"rule_list_delete_rules_confirm_message_other" = "Their conditions and actions are deleted, and this can't be undone. Files they already processed stay where they are, and their past activity is kept.";
 "rule_list_conditions_count_one" = "%@ condition";
 "rule_list_conditions_count_other" = "%@ conditions";
 "rule_list_actions_count_one" = "%@ action";
