@@ -655,13 +655,40 @@ public enum ActionExecutor {
 
     private static func renameFile(_ action: Action, path: String) throws -> Applied {
         let pattern = try stringParam(action, ActionParam.pattern, "Rename")
-        var newName = try applyRenamePattern(pattern, path: path)
-        if action.params[ActionParam.cleanFileName]?.boolValue == true {
-            newName = cleanFileName(newName)
-        }
-        let dest = (path as NSString).deletingLastPathComponent + "/" + newName
+        let newName = try renamedFileName(action, pattern: pattern, path: path)
+        let dir = (path as NSString).deletingLastPathComponent
+        let naiveDest = (dir as NSString).appendingPathComponent(newName)
+        let dest = renameConflicts(path: path, target: naiveDest)
+            ? try resolveDestination(naiveDest: naiveDest, dir: dir, fileName: newName, resolution: renameConflictResolution(action))
+            : naiveDest
         try FileManager.default.moveItem(atPath: path, toPath: dest)
         return Applied(newPath: dest, undo: .move(from: path, to: dest))
+    }
+
+    private static func renamedFileName(_ action: Action, pattern: String, path: String) throws -> String {
+        let newName = try applyRenamePattern(pattern, path: path)
+        return action.params[ActionParam.cleanFileName]?.boolValue == true ? cleanFileName(newName) : newName
+    }
+
+    /// Rename keeps the file untouched by default when its new name is taken,
+    /// as it did before the choice existed.
+    static func renameConflictResolution(_ action: Action) -> MoveConflictResolution {
+        conflictResolution(action, default: .skip)
+    }
+
+    /// Whether renaming `path` to `target` would collide with another item.
+    /// A case-only rename ("invoice.pdf" → "Invoice.pdf") finds the file
+    /// itself on a case-insensitive volume, which is not a conflict.
+    private static func renameConflicts(path: String, target: String) -> Bool {
+        guard target != path, FileManager.default.fileExists(atPath: target) else { return false }
+        return !isSameItem(path, target)
+    }
+
+    private static func isSameItem(_ a: String, _ b: String) -> Bool {
+        guard let first = try? URL(fileURLWithPath: a).resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier,
+              let second = try? URL(fileURLWithPath: b).resourceValues(forKeys: [.fileResourceIdentifierKey]).fileResourceIdentifier
+        else { return false }
+        return first.isEqual(second)
     }
 
     /// Adds (`add = true`) or removes Finder tags, capturing exactly the tags
@@ -1297,21 +1324,60 @@ public enum ActionExecutor {
             return try planSyncFolders(action, path: path, root: root)
         case .rename:
             let pattern = action.params[ActionParam.pattern]?.stringValue ?? ""
-            var newName = try applyRenamePattern(pattern, path: path)
-            if action.params[ActionParam.cleanFileName]?.boolValue == true {
-                newName = cleanFileName(newName)
+            let newName = try renamedFileName(action, pattern: pattern, path: path)
+            let dir = (path as NSString).deletingLastPathComponent
+            let naiveTarget = (dir as NSString).appendingPathComponent(newName)
+            guard renameConflicts(path: path, target: naiveTarget) else {
+                return ActionPlan(
+                    kind: action.kind,
+                    description: L10n.string("action_plan_rename_to", newName),
+                    sourcePath: path,
+                    targetPath: naiveTarget,
+                    status: naiveTarget == path ? .wouldSkip : .wouldRun,
+                    finalPath: naiveTarget,
+                    copiedPath: nil,
+                    isTerminal: false
+                )
             }
-            let target = ((path as NSString).deletingLastPathComponent as NSString).appendingPathComponent(newName)
-            return ActionPlan(
-                kind: action.kind,
-                description: L10n.string("action_plan_rename_to", newName),
-                sourcePath: path,
-                targetPath: target,
-                status: target == path ? .wouldSkip : conflictStatus(target),
-                finalPath: target,
-                copiedPath: nil,
-                isTerminal: false
-            )
+            switch renameConflictResolution(action) {
+            case .skip:
+                return ActionPlan(
+                    kind: action.kind,
+                    description: L10n.string("skip_file_already_exists", naiveTarget),
+                    sourcePath: path,
+                    targetPath: naiveTarget,
+                    status: .wouldSkip,
+                    finalPath: path,
+                    copiedPath: nil,
+                    // Later actions still apply to the file under its
+                    // current name, as they did when the rename failed.
+                    isTerminal: false,
+                    explainsSkip: true
+                )
+            case .rename:
+                let target = uniqueDest(dir: dir, fileName: newName)
+                return ActionPlan(
+                    kind: action.kind,
+                    description: L10n.string("action_plan_rename_renamed_avoid_existing", (target as NSString).lastPathComponent),
+                    sourcePath: path,
+                    targetPath: target,
+                    status: .wouldRun,
+                    finalPath: target,
+                    copiedPath: nil,
+                    isTerminal: false
+                )
+            case .replace:
+                return ActionPlan(
+                    kind: action.kind,
+                    description: L10n.string("action_plan_rename_replacing_existing_file", newName),
+                    sourcePath: path,
+                    targetPath: naiveTarget,
+                    status: .wouldRun,
+                    finalPath: naiveTarget,
+                    copiedPath: nil,
+                    isTerminal: false
+                )
+            }
         case .moveToTrash:
             let target = (try trashDir() as NSString).appendingPathComponent(fileName)
             return ActionPlan(
@@ -1622,10 +1688,6 @@ public enum ActionExecutor {
         case .none:
             return .none
         }
-    }
-
-    private static func conflictStatus(_ target: String) -> DryRunStatus {
-        FileManager.default.fileExists(atPath: target) ? .blockedByConflict : .wouldRun
     }
 
     private static func zipExtractionPlan(_ action: Action, path: String) throws -> ZipExtractionPlan {
