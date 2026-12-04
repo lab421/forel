@@ -6,12 +6,6 @@
 
 <!-- The problem it solves, or the issue it closes (Closes #…). -->
 
-## How to test
-
-<!-- Steps to see it working in the app. -->
-
-1.
-
 ## Checklist
 
 - [ ] Tests added or updated (`swift test` passes)
