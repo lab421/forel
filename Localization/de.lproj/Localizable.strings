@@ -1,5 +1,6 @@
 // Common
 "forel" = "Forel";
+"match_case" = "Groß-/Kleinschreibung beachten";
 "github_repository" = "GitHub-Repository";
 "watching" = "Überwachung";
 "watched_folders" = "Überwachte Ordner";
@@ -226,6 +227,7 @@
 "rule_editor_archive_matches_compressed_formats" = "Archiv umfasst komprimierte Formate wie ZIP, TAR, GZ, 7Z, RAR, XZ, ZST, TGZ, TBZ und CAB.";
 "rule_editor_invalid_regular_expression" = "Ungültiger regulärer Ausdruck";
 "rule_editor_regex_pattern" = "Regulärer Ausdruck";
+"rule_editor_match_case_help" = "Groß-/Kleinschreibung beachten: „Invoice“ findet „invoice“ nicht. Wenn aus, wird die Schreibweise ignoriert.";
 "rule_editor_minutes" = "Minuten";
 "rule_editor_hours" = "Stunden";
 "rule_editor_days" = "Tagen";

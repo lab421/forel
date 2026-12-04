@@ -579,6 +579,16 @@ private struct ConditionRow: View {
                     .frame(minHeight: 32)
                     .layoutPriority(1)
 
+                if showsMatchCase {
+                    Button { condition.matchCase.toggle() } label: {
+                        Image(systemName: "textformat")
+                    }
+                    .buttonStyle(IconButtonStyle(isOn: condition.matchCase))
+                    .help(L10n.string("rule_editor_match_case_help"))
+                    .accessibilityLabel(L10n.string("match_case"))
+                    .accessibilityAddTraits(condition.matchCase ? .isSelected : [])
+                }
+
                 Button(role: .destructive, action: onDelete) {
                     Image(systemName: "minus")
                 }
@@ -627,6 +637,15 @@ private struct ConditionRow: View {
         }
     }
 
+    /// Text typed by the user can match case; pickers, sizes, and dates can't.
+    private var showsMatchCase: Bool {
+        guard condition.kind.supportsMatchCase else { return false }
+        switch RuleSchema.valueKind(for: condition.kind, operator: condition.operator) {
+        case .text, .regex: return true
+        default: return false
+        }
+    }
+
     private var rowHelpText: String? {
         if condition.kind == .kind, condition.value == "archive" {
             return L10n.string("rule_editor_archive_matches_compressed_formats")
@@ -639,6 +658,7 @@ private struct ConditionRow: View {
             get: { condition.kind },
             set: { newKind in
                 condition.kind = newKind
+                condition.matchCase = false
                 if !newKind.validOperators.contains(condition.operator) {
                     condition.operator = newKind.defaultOperator
                 }

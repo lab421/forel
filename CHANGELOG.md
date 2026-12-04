@@ -10,6 +10,7 @@ All notable changes to Forel are documented here. Format loosely follows
 - Filter files by Screenshot, with true or false, whatever their name or the language of your Mac.
 - Select all of a folder's rules in one click, then enable, disable, or delete the selected rules at once from the selection bar or the right-click menu. Pressing Delete also deletes the selected rules, after a confirmation.
 - Files that arrive in a watched folder while Forel isn't running (it was quit, or the Mac was off) now get their rules at the next launch. Files that were already there stay put.
+- New text conditions ignore capital letters, like Finder: "invoice" finds "Invoice.pdf". Click Aa next to the value to match case. Conditions you already have keep matching case.
 
 ### Fixed
 - A file moved out of a watched folder by one rule is no longer picked up by the folder's later rules.

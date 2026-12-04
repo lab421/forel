@@ -1,5 +1,6 @@
 // Common
 "forel" = "Forel";
+"match_case" = "Respecter la casse";
 "github_repository" = "Dépôt GitHub";
 "watching" = "Surveillance";
 "watched_folders" = "Dossiers surveillés";
@@ -226,6 +227,7 @@
 "rule_editor_archive_matches_compressed_formats" = "Archive correspond aux formats compressés comme ZIP, TAR, GZ, 7Z, RAR, XZ, ZST, TGZ, TBZ et CAB.";
 "rule_editor_invalid_regular_expression" = "Expression régulière non valide";
 "rule_editor_regex_pattern" = "Expression régulière";
+"rule_editor_match_case_help" = "Respecter la casse : « Invoice » ne trouve pas « invoice ». Désactivé, les majuscules sont ignorées.";
 "rule_editor_minutes" = "minutes";
 "rule_editor_hours" = "heures";
 "rule_editor_days" = "jours";

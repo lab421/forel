@@ -114,13 +114,20 @@ public struct Condition: Codable, Equatable, Sendable {
     public var kind: ConditionKind
     public var `operator`: Operator
     public var value: String
+    /// Compare text exactly, capital letters included. Off by default, so
+    /// "invoice" finds "Invoice.pdf"; see `ConditionKind.supportsMatchCase`.
+    public var matchCase: Bool
 
-    public init(id: String = UUID().uuidString, ruleId: String, kind: ConditionKind, operator: Operator, value: String) {
+    public init(
+        id: String = UUID().uuidString, ruleId: String, kind: ConditionKind, operator: Operator, value: String,
+        matchCase: Bool = false
+    ) {
         self.id = id
         self.ruleId = ruleId
         self.kind = kind
         self.operator = `operator`
         self.value = value
+        self.matchCase = matchCase
     }
 }
 
