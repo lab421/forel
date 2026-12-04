@@ -126,6 +126,11 @@ final class AppModel: ObservableObject {
     /// activity. A burst of files makes one bump, not one per file.
     @Published private(set) var watcherHistoryRevision = 0
     private var watcherHistoryRevisionTask: Task<Void, Never>?
+    /// When Forel was last seen running, read at launch: the files that
+    /// arrived since are caught up once the license is known.
+    private var pendingCatchUpSince: Date?
+    private var lastSeenTimer: Timer?
+    private static let lastSeenKey = "last_seen_at"
 
     init() throws {
         let appSupportRoot = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -185,6 +190,8 @@ final class AppModel: ObservableObject {
 
         self.ruleExpansionPreferences = db.withLock { db in RuleExpansionPreferences.load(from: db) }
 
+        pendingCatchUpSince = db.withLock { db in (try? db.getSetting(Self.lastSeenKey)).flatMap { Double($0) } }
+            .map(Date.init(timeIntervalSince1970:))
         coordinator.setProAccess(isPro)
         reloadFolders()
         startHistoryCleanupTimer()
@@ -473,6 +480,32 @@ final class AppModel: ObservableObject {
         coordinator.setProAccess(!limited)
         refreshWatching()
         reloadRules()
+        catchUpAfterDowntime()
+    }
+
+    /// Once per launch, when the license is known so Pro rules run too: the
+    /// files that arrived in the watched folders while Forel wasn't running
+    /// get their rules. Nothing on a first launch (there's no "while"), nor
+    /// when watching is paused. Only then does Forel start noting that it
+    /// runs, so a crash before this point can't skip those files.
+    private func catchUpAfterDowntime() {
+        guard lastSeenTimer == nil else { return }
+        if let since = pendingCatchUpSince, isWatchingAllowed, !registeredWatchPaths.isEmpty {
+            coordinator.catchUp(watchedFolders: Array(registeredWatchPaths), arrivedAfter: since)
+        }
+        pendingCatchUpSince = nil
+        recordLastSeen()
+        lastSeenTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.recordLastSeen() }
+        }
+    }
+
+    /// Notes that Forel is running, paused or not: files that arrive while
+    /// it runs are the watcher's, not the next launch's catch-up.
+    func recordLastSeen() {
+        guard lastSeenTimer != nil || pendingCatchUpSince == nil else { return }
+        let now = String(Date().timeIntervalSince1970)
+        db.withLock { db in try? db.setSetting(Self.lastSeenKey, now) }
     }
 
     private func refreshWatching() {

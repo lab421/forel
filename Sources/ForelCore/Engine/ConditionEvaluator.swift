@@ -206,7 +206,7 @@ public enum ConditionEvaluator {
     /// macOS "Date Added" (when the file was added to its current folder). Not
     /// exposed by `stat`/`FileManager`, so it is read via `getattrlist` with
     /// `ATTR_CMN_ADDEDTIME`. Returns `nil` if the volume does not track it.
-    private static func dateAdded(path: String) -> Date? {
+    static func dateAdded(path: String) -> Date? {
         var attrList = attrlist()
         attrList.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
         attrList.commonattr = attrgroup_t(ATTR_CMN_ADDEDTIME)
