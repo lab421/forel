@@ -582,11 +582,12 @@ private struct ConditionRow: View {
                 if showsMatchCase {
                     Button { condition.matchCase.toggle() } label: {
                         Image(systemName: "textformat")
+                            .accessibilityLabel(L10n.string("match_case"))
+                            .accessibilityAddTraits(condition.matchCase ? .isSelected : [])
                     }
                     .buttonStyle(IconButtonStyle(isOn: condition.matchCase))
                     .help(L10n.string("rule_editor_match_case_help"))
-                    .accessibilityLabel(L10n.string("match_case"))
-                    .accessibilityAddTraits(condition.matchCase ? .isSelected : [])
+                    .frame(width: 28)
                 }
 
                 Button(role: .destructive, action: onDelete) {
