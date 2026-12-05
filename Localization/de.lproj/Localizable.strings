@@ -184,6 +184,7 @@
 "rule_editor_conditions" = "Bedingungen";
 "rule_editor_conditions_rule_matches_every" = "Keine Bedingungen – diese Regel passt auf alle Dateien im Bereich.";
 "rule_editor_actions" = "Aktionen";
+"rule_editor_drag_to_reorder_action" = "Zum Sortieren dieser Aktion ziehen";
 "rule_editor_actions_yet_add_least" = "Noch keine Aktionen – füge mindestens eine hinzu, damit diese Regel etwas tut.";
 "rule_editor_rule_needs_name" = "Die Regel braucht einen Namen.";
 "rule_editor_matching_files" = "Passende Dateien";
