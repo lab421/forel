@@ -19,7 +19,8 @@ All notable changes to Forel are documented here. Format loosely follows
 - Rename patterns now accept {year}, {month}, {day}, {hour}, {minute}, {quarter}, and {kind}, like destination folders, e.g. {year}-{month}-{day} {name}. They used to be left in the file name as typed.
 
 ### Changed
-- The Rename editor has a button for each of its 13 tokens, grouped into File, Dates, and Creation date, and wrapping onto new rows. Clicking a highlighted button removes its token. The preview now also fills in {date_created}, {date_modified}, and {size}.
+- The Rename editor has a button for each of its 13 tokens, grouped into File, Dates, and Creation date, and wrapping onto new rows. Clicking a highlighted button removes its token. The preview now also fills in {date_created}, {date_modified}, and {size}, and stays hidden until a pattern is typed.
+- In the rule editor, an action's menu and buttons now line up with the top of taller actions such as Rename and Run Script, instead of their middle.
 
 ## [1.2.1] - 2026-11-27
 

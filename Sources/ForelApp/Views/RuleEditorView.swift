@@ -1098,9 +1098,12 @@ private struct ActionRow: View {
     @State private var showingOptions = false
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
+        // Top-aligned so the kind menu and the buttons stay level with the
+        // first line of taller editors (Rename's token buttons, scripts);
+        // each sits in a 32 pt band, so single-line rows look unchanged.
+        HStack(alignment: .top, spacing: 12) {
             ActionKindMenu(selection: kindBinding, onRequestUpgrade: onRequestUpgrade)
-            .frame(minWidth: 160, alignment: .leading)
+            .frame(minWidth: 160, minHeight: 32, alignment: .leading)
 
             Group {
                 if !model.isPro, let feature = FreePlan.requiredFeature(for: action.kind) {
@@ -1122,7 +1125,7 @@ private struct ActionRow: View {
                 }
                 .buttonStyle(IconButtonStyle())
                 .help(L10n.string("rule_editor_action_options"))
-                .frame(width: 28)
+                .frame(width: 28, height: 32)
                 .popover(isPresented: $showingOptions, arrowEdge: .bottom) {
                     ActionOptionsView(action: $action)
                         .padding(14)
@@ -1136,7 +1139,7 @@ private struct ActionRow: View {
                 Image(systemName: "minus")
             }
             .buttonStyle(IconButtonStyle(role: .destructive))
-            .frame(width: 28)
+            .frame(width: 28, height: 32)
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(ForelTheme.surface))
@@ -1881,15 +1884,19 @@ private struct RenamePatternEditor: View {
                 }
             }
 
-            Text(preview)
-                .font(.system(size: 11))
-                .foregroundStyle(ForelTheme.secondaryText)
+            // Nothing to preview until a pattern is typed: an empty
+            // "Preview:" line would read like a broken result.
+            if let preview {
+                Text(preview)
+                    .font(.system(size: 11))
+                    .foregroundStyle(ForelTheme.secondaryText)
+            }
         }
     }
 
-    private var preview: String {
+    private var preview: String? {
         let candidate = pattern.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !candidate.isEmpty else { return L10n.string("rule_editor_preview", "") }
+        guard !candidate.isEmpty else { return nil }
         if candidate.contains("/") {
             return L10n.string("rule_editor_pattern_contains_which_allowed")
         }
@@ -1920,21 +1927,21 @@ private struct RenamePatternEditor: View {
         return f.string(from: Date())
     }
 
-    private func tokenButton(_ token: RenamePatternTokens.Token) -> some View {
+    /// Same native mini bordered buttons as the archive name editor; a token
+    /// already in the pattern shows as the prominent (filled) variant, and
+    /// clicking it removes the token.
+    @ViewBuilder private func tokenButton(_ token: RenamePatternTokens.Token) -> some View {
         let isActive = pattern.contains(token.placeholder)
-        return Button {
+        let button = Button(token.label) {
             pattern = RenamePatternTokens.toggling(token.placeholder, in: pattern)
-        } label: {
-            Text(token.label)
-                .font(.system(size: 12, weight: .medium))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(isActive ? ForelTheme.accent.opacity(0.22) : ForelTheme.surface))
-                .overlay(Capsule().strokeBorder(isActive ? ForelTheme.accent : ForelTheme.surfaceBorder))
-                .foregroundStyle(isActive ? ForelTheme.accent : ForelTheme.secondaryText)
         }
-        .buttonStyle(.plain)
+        .controlSize(.mini)
         .help(isActive ? L10n.string("rule_editor_token_remove_help", token.placeholder) : L10n.string("rule_editor_insert", token.placeholder))
+        if isActive {
+            button.buttonStyle(.borderedProminent)
+        } else {
+            button.buttonStyle(.bordered)
+        }
     }
 }
 
