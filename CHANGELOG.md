@@ -16,7 +16,12 @@ All notable changes to Forel are documented here. Format loosely follows
 - A file moved out of a watched folder by one rule is no longer picked up by the folder's later rules.
 - License activation errors now explain why in your language, for example when the license is already used on another Mac or the key is for another app.
 - Changing only the case of a file name with Rename is no longer blocked.
-  
+- Rename patterns now accept {year}, {month}, {day}, {hour}, {minute}, {quarter}, and {kind}, like destination folders, e.g. {year}-{month}-{day} {name}. They used to be left in the file name as typed.
+
+### Changed
+- The Rename editor has a button for each of its 13 tokens, grouped into File, Dates, and Creation date, and wrapping onto new rows. Clicking a highlighted button removes its token. The preview now also fills in {date_created}, {date_modified}, and {size}, and stays hidden until a pattern is typed.
+- In the rule editor, an action's menu and buttons now line up with the top of taller actions such as Rename and Run Script, instead of their middle.
+
 ## [1.2.1] - 2026-11-27
 
 ### Added
