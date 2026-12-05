@@ -1864,32 +1864,22 @@ private struct RenamePatternEditor: View {
     @Binding var pattern: String
     let cleanFileName: Bool
 
-    private let tokens: [(placeholder: String, label: String)] = [
-        ("{name}", L10n.string("rule_editor_token_name")),
-        ("{extension}", L10n.string("rule_editor_token_extension")),
-        ("{date_modified}", L10n.string("rule_editor_token_date_modified")),
-        ("{date_created}", L10n.string("rule_editor_token_date_created")),
-        ("{current_date}", L10n.string("rule_editor_token_current_date")),
-        ("{size}", L10n.string("rule_editor_token_size")),
-    ]
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             GlassField(placeholder: L10n.string("rule_editor_pattern_e_g_name"), text: $pattern)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(tokens, id: \.placeholder) { token in
-                        tokenButton(token)
+            ForEach(RenamePatternTokens.groups, id: \.title) { group in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(group.title)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(ForelTheme.secondaryText)
+                    TokenFlowLayout(spacing: 6) {
+                        ForEach(group.tokens, id: \.placeholder) { token in
+                            tokenButton(token)
+                        }
                     }
-                    Spacer(minLength: 0)
                 }
             }
-
-            Text(L10n.string("rule_editor_rename_also_supports"))
-                .font(.system(size: 11))
-                .foregroundStyle(ForelTheme.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
 
             Text(preview)
                 .font(.system(size: 11))
@@ -1908,6 +1898,9 @@ private struct RenamePatternEditor: View {
             .replacingOccurrences(of: "{name}", with: "file")
             .replacingOccurrences(of: "{extension}", with: "txt")
             .replacingOccurrences(of: "{current_date}", with: dateString())
+            .replacingOccurrences(of: "{date_created}", with: dateString())
+            .replacingOccurrences(of: "{date_modified}", with: dateString())
+            .replacingOccurrences(of: "{size}", with: "12.3KB")
         let displayName = cleanFileName ? ActionExecutor.cleanFileName(previewName) : previewName
         if displayName == "." || displayName == ".." {
             return L10n.string("rule_editor_pattern_resolves_which_valid", displayName)
@@ -1927,10 +1920,10 @@ private struct RenamePatternEditor: View {
         return f.string(from: Date())
     }
 
-    private func tokenButton(_ token: (placeholder: String, label: String)) -> some View {
+    private func tokenButton(_ token: RenamePatternTokens.Token) -> some View {
         let isActive = pattern.contains(token.placeholder)
         return Button {
-            insert(token.placeholder)
+            pattern = RenamePatternTokens.toggling(token.placeholder, in: pattern)
         } label: {
             Text(token.label)
                 .font(.system(size: 12, weight: .medium))
@@ -1941,16 +1934,57 @@ private struct RenamePatternEditor: View {
                 .foregroundStyle(isActive ? ForelTheme.accent : ForelTheme.secondaryText)
         }
         .buttonStyle(.plain)
+        .help(isActive ? L10n.string("rule_editor_token_remove_help", token.placeholder) : L10n.string("rule_editor_insert", token.placeholder))
+    }
+}
+
+/// Lays its subviews out left to right, starting a new row when the next
+/// one doesn't fit, so token buttons wrap instead of scrolling sideways.
+private struct TokenFlowLayout: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = rows(for: subviews, width: proposal.width ?? .infinity)
+        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
+        let width = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
     }
 
-    private func insert(_ token: String) {
-        guard !pattern.contains(token) else { return }
-        let trimmed = pattern.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
-            pattern = token
-        } else {
-            pattern = "\(trimmed)\(trimmed.hasSuffix("-") || trimmed.hasSuffix(".") ? "" : "-")\(token)"
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(for: subviews, width: bounds.width) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
         }
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func rows(for subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows: [Row] = []
+        var current = Row()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let needed = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            if needed > width, !current.indices.isEmpty {
+                rows.append(current)
+                current = Row()
+            }
+            current.width = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            current.height = max(current.height, size.height)
+            current.indices.append(index)
+        }
+        if !current.indices.isEmpty { rows.append(current) }
+        return rows
     }
 }
 

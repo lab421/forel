@@ -17,7 +17,10 @@ All notable changes to Forel are documented here. Format loosely follows
 - License activation errors now explain why in your language, for example when the license is already used on another Mac or the key is for another app.
 - Changing only the case of a file name with Rename is no longer blocked.
 - Rename patterns now accept {year}, {month}, {day}, {hour}, {minute}, {quarter}, and {kind}, like destination folders, e.g. {year}-{month}-{day} {name}. They used to be left in the file name as typed.
-  
+
+### Changed
+- The Rename editor has a button for each of its 13 tokens, grouped into File, Dates, and Creation date, and wrapping onto new rows. Clicking a highlighted button removes its token. The preview now also fills in {date_created}, {date_modified}, and {size}.
+
 ## [1.2.1] - 2026-11-27
 
 ### Added
