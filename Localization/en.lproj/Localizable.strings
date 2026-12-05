@@ -184,6 +184,7 @@
 "rule_editor_conditions" = "Conditions";
 "rule_editor_conditions_rule_matches_every" = "No conditions — this rule matches every file in scope.";
 "rule_editor_actions" = "Actions";
+"rule_editor_drag_to_reorder_action" = "Drag to reorder this action";
 "rule_editor_actions_yet_add_least" = "No actions yet — add at least one to make this rule do something.";
 "rule_editor_rule_needs_name" = "The rule needs a name.";
 "rule_editor_matching_files" = "Matching Files";

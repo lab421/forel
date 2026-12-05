@@ -184,6 +184,7 @@
 "rule_editor_conditions" = "Conditions";
 "rule_editor_conditions_rule_matches_every" = "Aucune condition — cette règle concerne tous les fichiers de sa portée.";
 "rule_editor_actions" = "Actions";
+"rule_editor_drag_to_reorder_action" = "Faites glisser pour réordonner cette action";
 "rule_editor_actions_yet_add_least" = "Aucune action pour l’instant — ajoutez-en au moins une pour que cette règle fasse quelque chose.";
 "rule_editor_rule_needs_name" = "La règle doit avoir un nom.";
 "rule_editor_matching_files" = "Fichiers correspondants";
