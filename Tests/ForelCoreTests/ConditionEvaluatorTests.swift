@@ -40,6 +40,19 @@ import Darwin
         #expect(ConditionEvaluator.parseSize("2,5") == 2)
     }
 
+    /// The editor stores a dot. A comma is the decimal separator only where
+    /// the region writes decimals with it; elsewhere "1,000" means a thousand.
+    @Test func typedSizeKeepsTheRegionsDecimalSeparator() {
+        #expect(SizeValue.storedNumber("1,5", decimalSeparator: ",") == "1.5")
+        #expect(SizeValue.storedNumber("1.5", decimalSeparator: ",") == "1.5")
+        #expect(SizeValue.storedNumber("1,000", decimalSeparator: ".") == "1000")
+        #expect(SizeValue.storedNumber("1,000.5", decimalSeparator: ".") == "1000.5")
+        #expect(SizeValue.storedNumber("1.5", decimalSeparator: ".") == "1.5")
+        #expect(SizeValue.storedNumber("1.2.3", decimalSeparator: ".") == "1.23")
+        #expect(SizeValue.storedNumber("12 MB", decimalSeparator: ".") == "12")
+        #expect(SizeValue.storedNumber("", decimalSeparator: ",") == "")
+    }
+
     /// Stored dates are Gregorian "YYYY-MM-DD", read the same whatever the
     /// Mac's region or calendar.
     @Test func calendarDateIsReadAsGregorian() throws {

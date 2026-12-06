@@ -450,4 +450,43 @@ import SQLite3
             _ = try Database(path: path)
         }
     }
+
+    private struct Abort: Error {}
+
+    /// Installing recipes adds a folder and rules (each in its own
+    /// transaction) inside one transaction: a failure keeps none of it.
+    @Test func nestedTransactionsKeepOrDropEverythingTogether() throws {
+        let db = try Database(path: ":memory:")
+        let folder = WatchedFolder(path: "/tmp/forel-nested")
+        let rule = makeRule(folderId: folder.id, name: "Inner")
+
+        #expect(throws: Abort.self) {
+            try db.transaction {
+                try db.insertFolder(folder)
+                try db.insertRule(rule)
+                throw Abort()
+            }
+        }
+        #expect(try db.listFolders().isEmpty)
+        #expect(try db.listRules(folderId: folder.id).isEmpty)
+
+        try db.transaction {
+            try db.insertFolder(folder)
+            try db.insertRule(rule)
+        }
+        #expect(try db.listFolders().map(\.id) == [folder.id])
+        #expect(try db.listRules(folderId: folder.id).map(\.id) == [rule.id])
+
+        // A failed inner transaction the outer one gets past leaves the rest.
+        let second = makeRule(folderId: folder.id, name: "Second")
+        try db.transaction {
+            try? db.transaction {
+                try db.insertRule(second)
+                throw Abort()
+            }
+            try db.setSetting("after_inner", "1")
+        }
+        #expect(try db.listRules(folderId: folder.id).map(\.id) == [rule.id])
+        #expect(try db.getSetting("after_inner") == "1")
+    }
 }

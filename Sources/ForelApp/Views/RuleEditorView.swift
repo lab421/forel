@@ -966,17 +966,8 @@ private struct SizeValueEditor: View {
 
     private static var decimalSeparator: String { Locale.current.decimalSeparator ?? "." }
 
-    /// Digits and one decimal point: a typed comma or dot is the separator.
-    static func storedNumber(_ typed: String) -> String {
-        var result = ""
-        for character in typed {
-            if character.isASCII, character.isNumber {
-                result.append(character)
-            } else if character == "," || character == ".", !result.contains(".") {
-                result.append(".")
-            }
-        }
-        return result
+    private static func storedNumber(_ typed: String) -> String {
+        SizeValue.storedNumber(typed, decimalSeparator: decimalSeparator)
     }
 
     /// The stored value keeps the English unit ("10 MB"): the engine reads it.

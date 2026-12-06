@@ -74,7 +74,7 @@ enum AppLanguage {
 
     /// Quits, then opens Forel again once this process has exited, so two
     /// instances never watch the same folders at once.
-    static func relaunch() {
+    @MainActor static func relaunch() {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
         process.arguments = [
