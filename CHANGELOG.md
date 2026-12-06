@@ -3,7 +3,7 @@
 All notable changes to Forel are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.2.2] - 2026-12-06
 
 ### Added
 - A welcome sheet suggests four ready-made recipes for new users: Downloads sorted by kind, invoices and receipts filed by year, screenshots filed by month, and archives and disk images installed. Open it again from Help > Welcome to Forel….
