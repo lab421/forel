@@ -9,6 +9,7 @@ All notable changes to Forel are documented here. Format loosely follows
 - A welcome sheet suggests four ready-made recipes for new users: Downloads sorted by kind, invoices and receipts filed by year, screenshots filed by month, and archives and disk images installed. Open it again from Help > Welcome to Forel….
 - Filter files by Screenshot, with true or false, whatever their name or the language of your Mac.
 - Rename now has an "If a file already exists" option, like Move and Copy. Skip is the default.
+- Reorder a rule's actions by dragging the handle at the left of each action in the rule editor, like rules and watched folders. Actions run from top to bottom.
 - Select all of a folder's rules in one click, then enable, disable, or delete the selected rules at once from the selection bar or the right-click menu. Pressing Delete also deletes the selected rules, after a confirmation.
 - Files that arrive in a watched folder while Forel isn't running (it was quit, or the Mac was off) now get their rules at the next launch. Files that were already there stay put.
 

@@ -184,6 +184,7 @@
 "rule_editor_conditions" = "Condiciones";
 "rule_editor_conditions_rule_matches_every" = "Sin condiciones: esta regla coincide con todos los archivos del ámbito.";
 "rule_editor_actions" = "Acciones";
+"rule_editor_drag_to_reorder_action" = "Arrastra para reordenar esta acción";
 "rule_editor_actions_yet_add_least" = "Aún no hay acciones: añade al menos una para que esta regla haga algo.";
 "rule_editor_rule_needs_name" = "La regla necesita un nombre.";
 "rule_editor_matching_files" = "Archivos coincidentes";

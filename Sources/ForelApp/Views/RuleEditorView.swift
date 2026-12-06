@@ -26,6 +26,8 @@ struct RuleEditorView: View {
     @State private var showValidationErrors = false
     @State private var errorDismissTask: Task<Void, Never>?
     @State private var upgradeContext: ProUpgradeContext?
+    @State private var draggedActionId: String?
+    @State private var actionInsertionIndex: Int?
     @EnvironmentObject private var model: AppModel
     @State private var isWide = false
     /// Shared with the card's own toggle: open until the user closes it,
@@ -93,7 +95,9 @@ struct RuleEditorView: View {
                         }
                         showValidationErrors = false
                         errorDismissTask?.cancel()
-                        onSave(rule)
+                        var saved = rule
+                        saved.renumberActionPositions()
+                        onSave(saved)
                     }
                 }
                     .buttonStyle(PrimaryButtonStyle())
@@ -172,16 +176,73 @@ struct RuleEditorView: View {
                     if rule.actions.isEmpty {
                         placeholder(L10n.string("rule_editor_actions_yet_add_least"))
                     }
-                    ForEach($rule.actions, id: \.id) { $action in
-                        ActionRow(action: $action, onRequestUpgrade: { upgradeContext = .feature($0) }) {
-                            rule.actions.removeAll { $0.id == action.id }
+                    VStack(spacing: 0) {
+                        ForEach(Array(rule.actions.enumerated()), id: \.element.id) { index, action in
+                            actionDropTarget(index)
+                            ActionRow(
+                                action: actionBinding(action),
+                                canReorder: rule.actions.count > 1,
+                                onDragStart: {
+                                    draggedActionId = action.id
+                                    return NSItemProvider(object: action.id as NSString)
+                                },
+                                onRequestUpgrade: { upgradeContext = .feature($0) }
+                            ) {
+                                rule.actions.removeAll { $0.id == action.id }
+                            }
+                            .opacity(draggedActionId == action.id ? 0.55 : 1)
+                            .onDrop(of: [.plainText], delegate: actionDropDelegate(index))
+                        }
+                        if !rule.actions.isEmpty {
+                            actionDropTarget(rule.actions.count)
                         }
                     }
+                    .animation(.easeInOut(duration: 0.12), value: actionInsertionIndex)
                 }
                 .padding(18)
             }
 
         }
+    }
+
+    /// Thin drop zone between two actions; shows the same accent line as the
+    /// sidebar's folder reordering while an action is dragged over it.
+    private func actionDropTarget(_ index: Int) -> some View {
+        ZStack {
+            Rectangle()
+                .fill(Color.clear)
+                .frame(height: 12)
+            if actionInsertionIndex == index, draggedActionId != nil {
+                Capsule()
+                    .fill(ForelTheme.accent)
+                    .frame(height: 2)
+                    .shadow(color: ForelTheme.accent.opacity(0.35), radius: 2, y: 1)
+            }
+        }
+        .contentShape(Rectangle())
+        .onDrop(of: [.plainText], delegate: actionDropDelegate(index))
+    }
+
+    /// Binding to the action with `action`'s id, wherever it now sits in
+    /// the list (reordering moves it); falls back to the last known value
+    /// while a deleted row is being torn down.
+    private func actionBinding(_ action: Action) -> Binding<Action> {
+        Binding(
+            get: { rule.actions.first { $0.id == action.id } ?? action },
+            set: { newValue in
+                guard let index = rule.actions.firstIndex(where: { $0.id == action.id }) else { return }
+                rule.actions[index] = newValue
+            }
+        )
+    }
+
+    private func actionDropDelegate(_ index: Int) -> ActionInsertionDropDelegate {
+        ActionInsertionDropDelegate(
+            insertionIndex: index,
+            draggedActionId: $draggedActionId,
+            activeInsertionIndex: $actionInsertionIndex,
+            move: { id, insertionIndex in rule.moveAction(id: id, toInsertionIndex: insertionIndex) }
+        )
     }
 
     private var conditionIssues: [RuleValidator.Issue] {
@@ -1110,12 +1171,26 @@ private struct KindValuePicker: View {
 private struct ActionRow: View {
     @Binding var action: Action
     @EnvironmentObject private var model: AppModel
+    /// False when the rule has a single action: no handle to show then.
+    let canReorder: Bool
+    let onDragStart: () -> NSItemProvider
     let onRequestUpgrade: (ProFeature) -> Void
     let onDelete: () -> Void
     @State private var showingOptions = false
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
+            if canReorder {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(ForelTheme.secondaryText)
+                    .frame(width: 16, height: 32)
+                    .contentShape(Rectangle())
+                    .onDrag(onDragStart)
+                    .help(L10n.string("rule_editor_drag_to_reorder_action"))
+                    .accessibilityLabel(L10n.string("rule_editor_drag_to_reorder_action"))
+            }
+
             ActionKindMenu(selection: kindBinding, onRequestUpgrade: onRequestUpgrade)
             .frame(minWidth: 160, alignment: .leading)
 
@@ -1981,5 +2056,37 @@ private enum DateValueFormatter {
 
     static func string(from date: Date) -> String {
         formatter.string(from: date)
+    }
+}
+
+private struct ActionInsertionDropDelegate: DropDelegate {
+    let insertionIndex: Int
+    @Binding var draggedActionId: String?
+    @Binding var activeInsertionIndex: Int?
+    let move: (String, Int) -> Void
+
+    func dropEntered(info: DropInfo) {
+        guard draggedActionId != nil else { return }
+        activeInsertionIndex = insertionIndex
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        guard draggedActionId != nil else { return nil }
+        activeInsertionIndex = insertionIndex
+        return DropProposal(operation: .move)
+    }
+
+    func dropExited(info: DropInfo) {
+        if activeInsertionIndex == insertionIndex { activeInsertionIndex = nil }
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        defer {
+            draggedActionId = nil
+            activeInsertionIndex = nil
+        }
+        guard let draggedActionId else { return false }
+        move(draggedActionId, insertionIndex)
+        return true
     }
 }
