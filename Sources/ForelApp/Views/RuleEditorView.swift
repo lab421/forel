@@ -1186,30 +1186,23 @@ private struct ActionRow: View {
         case .importToLibrary:
             let libTypeBinding = paramBinding(ActionParam.libraryType, defaultValue: LibraryType.music.rawValue)
             let libType = LibraryType(rawValue: libTypeBinding.wrappedValue)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Text(L10n.string("rule_editor_library"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(ForelTheme.secondaryText)
-                        .frame(width: 52, alignment: .trailing)
+            // The label column takes the width of its longest label
+            // ("Bibliothèque :", "Mediathek:"), so no translation wraps.
+            Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 6) {
+                GridRow {
+                    libraryFieldLabel(L10n.string("rule_editor_library"))
                     LibraryTypePicker(selection: libTypeBinding)
                 }
                 if libType == .music || libType == .tv {
                     let app = libType == .music ? "Music" : "TV"
-                    HStack(spacing: 6) {
-                        Text(L10n.string("rule_editor_playlist"))
-                            .font(.system(size: 11))
-                            .foregroundStyle(ForelTheme.secondaryText)
-                            .frame(width: 52, alignment: .trailing)
+                    GridRow {
+                        libraryFieldLabel(L10n.string("rule_editor_playlist"))
                         PlaylistPicker(selection: paramBinding(ActionParam.targetPlaylist), app: app)
                             .id(app)
                     }
                 } else if libType == .photos {
-                    HStack(spacing: 6) {
-                        Text(L10n.string("rule_editor_album"))
-                            .font(.system(size: 11))
-                            .foregroundStyle(ForelTheme.secondaryText)
-                            .frame(width: 52, alignment: .trailing)
+                    GridRow {
+                        libraryFieldLabel(L10n.string("rule_editor_album"))
                         AlbumPicker(selection: paramBinding(ActionParam.targetPlaylist))
                     }
                 }
@@ -1253,6 +1246,16 @@ private struct ActionRow: View {
                 action = Action(id: action.id, ruleId: action.ruleId, kind: newKind, params: .object(params), position: action.position)
             }
         )
+    }
+
+    private func libraryFieldLabel(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 11))
+            .foregroundStyle(ForelTheme.secondaryText)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(minWidth: 52, alignment: .trailing)
+            .gridColumnAlignment(.trailing)
     }
 
     private func paramBinding(_ key: String, defaultValue: String = "") -> Binding<String> {

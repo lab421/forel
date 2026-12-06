@@ -17,6 +17,7 @@ All notable changes to Forel are documented here. Format loosely follows
 - License activation errors now explain why in your language, for example when the license is already used on another Mac or the key is for another app.
 - Changing only the case of a file name with Rename is no longer blocked.
 - Forel no longer crashes while rules run with the rule list open in German, French, or Spanish. The "If" and "Do" labels of expanded rules no longer break onto two lines.
+- The Library, Playlist, and Album labels of Import to library are no longer cut off in French and German.
   
 ## [1.2.1] - 2026-11-27
 
