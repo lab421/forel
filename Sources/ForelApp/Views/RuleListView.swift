@@ -629,7 +629,9 @@ private struct RuleDetails: View {
     let rule: Rule
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        // A grid sizes the label column to its widest label ("IF", "WENN",
+        // "ALORS"…), so both sections stay aligned in every language.
+        Grid(alignment: .topLeading, horizontalSpacing: 10, verticalSpacing: 10) {
             detailSection(
                 label: L10n.string("rule_list_if"),
                 rows: conditionRows,
@@ -669,12 +671,20 @@ private struct RuleDetails: View {
     }
 
     private func detailSection(label: String, rows: [RuleDetailRow], emptyText: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+        GridRow {
+            // Never wraps. A fixed 22 pt column split "WENN", "ALORS" or
+            // "HACER" onto two lines inside the selectable text of a List
+            // row, the likely trigger of an endless AppKit layout pass that
+            // crashed the app while rules ran (#104).
             Text(label)
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(ForelTheme.secondaryText)
-                .frame(width: 22, alignment: .trailing)
+                .lineLimit(1)
+                .fixedSize()
+                .textSelection(.disabled)
+                .frame(minWidth: 22, alignment: .trailing)
                 .padding(.top, rows.isEmpty ? 1 : 6)
+                .gridColumnAlignment(.trailing)
 
             VStack(alignment: .leading, spacing: 6) {
                 if rows.isEmpty {

@@ -16,6 +16,7 @@ All notable changes to Forel are documented here. Format loosely follows
 - A file moved out of a watched folder by one rule is no longer picked up by the folder's later rules.
 - License activation errors now explain why in your language, for example when the license is already used on another Mac or the key is for another app.
 - Changing only the case of a file name with Rename is no longer blocked.
+- Forel no longer crashes while rules run with the rule list open in German, French, or Spanish. The "If" and "Do" labels of expanded rules no longer break onto two lines.
   
 ## [1.2.1] - 2026-11-27
 
