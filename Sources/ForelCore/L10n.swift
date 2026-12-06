@@ -91,17 +91,70 @@ public enum L10n {
         }
     }
 
-    private static func format(_ value: String, _ args: [CVarArg]) -> String {
+    /// Puts `args` in place of `%@` and `%1$@`, `%2$@`…, and `%%` becomes
+    /// `%`. Values only use those (`LocalizationFilesTests` checks), so this
+    /// replaces `String(format:)`, which crashes on a value it can't match to
+    /// its arguments: a translation can't take the app down. A placeholder
+    /// without an argument shows nothing; any other `%` stays as written.
+    static func format(_ value: String, _ args: [CVarArg]) -> String {
         guard !args.isEmpty else { return value }
-        let arguments: [CVarArg] = args.map { argument in
-            switch argument {
-            case let number as Int: return number.formatted()
-            case let number as Int64: return number.formatted()
-            case let number as Int32: return number.formatted()
-            case let number as UInt: return number.formatted()
-            default: return argument
-            }
+        let texts = args.map(text)
+        var result = ""
+        var nextArgument = 0
+        var index = value.startIndex
+
+        func argument(_ position: Int) -> String {
+            texts.indices.contains(position) ? texts[position] : ""
         }
-        return String(format: value, locale: .current, arguments: arguments)
+
+        while index < value.endIndex {
+            let character = value[index]
+            let afterPercent = value.index(after: index)
+            guard character == "%", afterPercent < value.endIndex else {
+                result.append(character)
+                index = afterPercent
+                continue
+            }
+            if value[afterPercent] == "%" {
+                result.append("%")
+                index = value.index(after: afterPercent)
+                continue
+            }
+            if value[afterPercent] == "@" {
+                result += argument(nextArgument)
+                nextArgument += 1
+                index = value.index(after: afterPercent)
+                continue
+            }
+            var digitsEnd = afterPercent
+            while digitsEnd < value.endIndex, value[digitsEnd].isASCII, value[digitsEnd].isNumber {
+                digitsEnd = value.index(after: digitsEnd)
+            }
+            if digitsEnd > afterPercent,
+               value[afterPercent...].hasPrefix(value[afterPercent..<digitsEnd] + "$@"),
+               let position = Int(value[afterPercent..<digitsEnd]), position >= 1 {
+                result += argument(position - 1)
+                index = value.index(digitsEnd, offsetBy: 2)
+                continue
+            }
+            result.append(character)
+            index = afterPercent
+        }
+        return result
+    }
+
+    /// Numbers formatted for the language ("5 000"); anything else as text.
+    private static func text(_ argument: CVarArg) -> String {
+        switch argument {
+        case let text as String: return text
+        case let number as Int: return number.formatted()
+        case let number as Int64: return number.formatted()
+        case let number as Int32: return number.formatted()
+        case let number as UInt: return number.formatted()
+        case let number as UInt64: return number.formatted()
+        case let number as Double: return number.formatted()
+        case let number as Float: return number.formatted()
+        default: return String(describing: argument)
+        }
     }
 }

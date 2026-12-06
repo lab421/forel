@@ -16,8 +16,11 @@ All notable changes to Forel are documented here. Format loosely follows
 - A file moved out of a watched folder by one rule is no longer picked up by the folder's later rules.
 - License activation errors now explain why in your language, for example when the license is already used on another Mac or the key is for another app.
 - Changing only the case of a file name with Rename is no longer blocked.
-- Forel no longer crashes while rules run with the rule list open in German, French, or Spanish. The "If" and "Do" labels of expanded rules no longer break onto two lines.
+- Forel no longer crashes on macOS 15 when watching is turned on or rules run while the rule list is open. The Run Now result now appears without sliding in.
+- The "If" and "Do" labels of expanded rules no longer break onto two lines in German, French, and Spanish.
 - The Library, Playlist, and Album labels of Import to library are no longer cut off in French and German.
+- A size typed with a decimal comma, such as "1,5" MB in German or French, is no longer read as 15 MB.
+- Dates in file and folder names ({year}, {current_date}…) and date conditions use the Gregorian calendar even when the Mac uses another one, such as the Buddhist or Japanese calendar.
   
 ## [1.2.1] - 2026-11-27
 

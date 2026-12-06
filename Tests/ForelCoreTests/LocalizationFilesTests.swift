@@ -158,4 +158,36 @@ struct LocalizationFilesTests {
         #expect(L10n.plural("rule_list_rules_selected", 1) == "1 rule selected")
         #expect(L10n.plural("rule_list_rules_selected", 3) == "3 rules selected")
     }
+
+    /// A `%` that is neither `%@`, `%1$@`… nor `%%` ("50 % de") would be read
+    /// as a format by most tools; keep values to the placeholders L10n fills.
+    @Test func valuesHaveNoStrayPercentSign() {
+        let filled = try! NSRegularExpression(pattern: #"%(\d+\$)?@|%%"#)
+        for language in Self.languages {
+            for (key, value) in Self.table(language) ?? [:] {
+                let rest = filled.stringByReplacingMatches(
+                    in: value, range: NSRange(value.startIndex..., in: value), withTemplate: ""
+                )
+                #expect(!rest.contains("%"), "\(language) \(key) has a % that isn't a placeholder: \(value)")
+            }
+        }
+    }
+
+    @Test func formatFillsPlaceholdersInOrderOrByPosition() {
+        #expect(L10n.format("%@ in %@", ["a.pdf", "Docs"]) == "a.pdf in Docs")
+        #expect(L10n.format("%2$@ ← %1$@", ["a.pdf", "Docs"]) == "Docs ← a.pdf")
+        #expect(L10n.format("100%% of %@", ["Docs"]) == "100% of Docs")
+        #expect(L10n.format("%@ files", [5000]) == "\(5000.formatted()) files")
+        #expect(L10n.format("No argument: %@", []) == "No argument: %@")
+    }
+
+    /// `String(format:)` crashes on these; a bad translation must not.
+    @Test func formatNeverCrashesOnAMismatchedValue() {
+        #expect(L10n.format("%@ and %@", ["one"]) == "one and ")
+        #expect(L10n.format("%3$@ %1$@", ["one"]) == " one")
+        #expect(L10n.format("50 % done, %d %s %@", ["x"]) == "50 % done, %d %s x")
+        #expect(L10n.format("%@ ends with %", ["x"]) == "x ends with %")
+        #expect(L10n.format("%0$@ %99999999999999999999$@", ["x"]) == "%0$@ %99999999999999999999$@")
+        #expect(L10n.format("%@ km", [1.5]) == "\(1.5.formatted()) km")
+    }
 }

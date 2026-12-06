@@ -132,9 +132,11 @@ struct RuleListView: View {
                 }
             }
 
+            // Appears and goes without animation: animating it moved the List
+            // below, and an animated List on macOS 15 can loop AppKit's
+            // layout until it crashes (#104, #105).
             if let runNowMessage = model.runNowMessageForSelectedFolder {
                 runNowBanner(runNowMessage)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
 
             if model.rules.isEmpty {
@@ -196,7 +198,6 @@ struct RuleListView: View {
                 }
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: model.runNowMessageForSelectedFolder)
         .padding(16)
         .frame(minWidth: 460)
     }

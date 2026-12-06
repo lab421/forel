@@ -246,9 +246,13 @@ public enum ConditionEvaluator {
         }
     }
 
-    /// Parses "YYYY-MM-DD" into midnight local time on that day.
-    private static func parseDate(_ value: String) -> Date? {
+    /// Parses "YYYY-MM-DD" into midnight local time on that day. The value is
+    /// stored in the Gregorian calendar whatever the Mac's region (a Thai or
+    /// Japanese calendar would otherwise read "2026" as another year).
+    static func parseDate(_ value: String) -> Date? {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
         formatter.dateFormat = "yyyy-MM-dd"
         formatter.timeZone = .current
         return formatter.date(from: value.trimmingCharacters(in: .whitespaces))
@@ -351,9 +355,10 @@ public enum ConditionEvaluator {
     }
 
     /// Parses a size threshold into bytes. Accepts a plain number ("5242880")
-    /// or a number with a unit suffix ("5 MB", "100kb"). Unitless values are bytes.
-    private static func parseSize(_ value: String) -> UInt64 {
-        let s = value.trimmingCharacters(in: .whitespaces)
+    /// or a number with a unit suffix ("5 MB", "100kb", "1,5 MB"). Unitless
+    /// values are bytes. A comma is a decimal separator, as in German or French.
+    static func parseSize(_ value: String) -> UInt64 {
+        let s = value.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
         guard let splitIndex = s.firstIndex(where: { !$0.isNumber && $0 != "." }) else {
             return clampedBytes(Double(s) ?? 0)
         }

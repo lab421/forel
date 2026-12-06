@@ -33,6 +33,23 @@ import Darwin
         #expect(!ConditionEvaluator.evaluate(makeCondition(.sizeBytes, .greaterThan, "1 KB"), path: file))
     }
 
+    /// German and French write "1,5"; the comma is the decimal separator.
+    @Test func sizeThresholdReadsADecimalComma() {
+        #expect(ConditionEvaluator.parseSize("1,5 MB") == 1_572_864)
+        #expect(ConditionEvaluator.parseSize("1.5 MB") == 1_572_864)
+        #expect(ConditionEvaluator.parseSize("2,5") == 2)
+    }
+
+    /// Stored dates are Gregorian "YYYY-MM-DD", read the same whatever the
+    /// Mac's region or calendar.
+    @Test func calendarDateIsReadAsGregorian() throws {
+        let date = try #require(ConditionEvaluator.parseDate("2026-12-06"))
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = .current
+        let parts = gregorian.dateComponents([.year, .month, .day, .hour], from: date)
+        #expect(parts.year == 2026 && parts.month == 12 && parts.day == 6 && parts.hour == 0)
+    }
+
     @Test func sizeConditionSaturatesOversizedThresholds() throws {
         let dir = TempDir()
         let file = dir.file("data.bin", contents: "1234567890")

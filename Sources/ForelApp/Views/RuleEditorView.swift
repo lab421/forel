@@ -948,10 +948,12 @@ private struct SizeValueEditor: View {
         }
     }
 
+    /// Shown with the region's decimal separator ("1,5" in German); stored
+    /// with a dot ("1.5 MB"), which the engine reads.
     private var numberBinding: Binding<String> {
         Binding(
-            get: { parts.number },
-            set: { value = "\($0.filter { $0.isNumber || $0 == "." }) \(parts.unit)" }
+            get: { parts.number.replacingOccurrences(of: ".", with: Self.decimalSeparator) },
+            set: { value = "\(Self.storedNumber($0)) \(parts.unit)" }
         )
     }
 
@@ -960,6 +962,21 @@ private struct SizeValueEditor: View {
             get: { parts.unit },
             set: { value = "\(parts.number) \($0)" }
         )
+    }
+
+    private static var decimalSeparator: String { Locale.current.decimalSeparator ?? "." }
+
+    /// Digits and one decimal point: a typed comma or dot is the separator.
+    static func storedNumber(_ typed: String) -> String {
+        var result = ""
+        for character in typed {
+            if character.isASCII, character.isNumber {
+                result.append(character)
+            } else if character == "," || character == ".", !result.contains(".") {
+                result.append(".")
+            }
+        }
+        return result
     }
 
     /// The stored value keeps the English unit ("10 MB"): the engine reads it.
@@ -975,7 +992,7 @@ private struct SizeValueEditor: View {
 
     private var parts: (number: String, unit: String) {
         let pieces = value.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
-        let number = pieces.first?.filter { $0.isNumber || $0 == "." }
+        let number = pieces.first.map(Self.storedNumber)
         let rawUnit = pieces.count > 1 ? pieces[1] : "MB"
         let unit = ["bytes", "KB", "MB", "GB"].contains(rawUnit) ? rawUnit : "MB"
         return ((number?.isEmpty == false ? number! : "0"), unit)
@@ -1919,9 +1936,7 @@ private struct RenamePatternEditor: View {
     }
 
     private func dateString() -> String {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: Date())
+        DateValueFormatter.string(from: Date())
     }
 
     private func tokenButton(_ token: (placeholder: String, label: String)) -> some View {

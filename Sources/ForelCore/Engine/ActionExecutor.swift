@@ -328,7 +328,10 @@ public enum ActionExecutor {
         guard template.contains("{") else { return template }
         let attrs = try? FileManager.default.attributesOfItem(atPath: fileAtPath)
         let date = (attrs?[.creationDate] as? Date) ?? (attrs?[.modificationDate] as? Date) ?? Date()
-        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        // Gregorian whatever the Mac's region: folder names stay "2026/12".
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         var result = template
         if let year = parts.year { result = result.replacingOccurrences(of: "{year}", with: String(year)) }
         if let month = parts.month {
@@ -1827,6 +1830,8 @@ public enum ActionExecutor {
         let today = Date()
 
         let dayFormatter = DateFormatter()
+        dayFormatter.locale = Locale(identifier: "en_US_POSIX")
+        dayFormatter.calendar = Calendar(identifier: .gregorian)
         dayFormatter.dateFormat = "yyyy-MM-dd"
         dayFormatter.timeZone = .current
 
