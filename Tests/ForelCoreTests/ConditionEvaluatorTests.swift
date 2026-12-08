@@ -290,13 +290,14 @@ import Darwin
         #expect(ConditionEvaluator.evaluate(makeCondition(.rawWhereFromMetadata, .contains, "blob:moz-extension"), path: file))
     }
 
-    @Test func metadataStringOperatorsStayCaseSensitiveLikeOtherStringConditions() throws {
+    @Test func metadataStringOperatorsIgnoreCaseLikeOtherStringConditions() throws {
         let dir = TempDir()
         let file = dir.file("doc.pdf")
         try setWhereFroms(file, ["https://Example.com/File.zip"])
 
-        #expect(!ConditionEvaluator.evaluate(makeCondition(.downloadedFromWebsite, .contains, "example.com"), path: file))
+        #expect(ConditionEvaluator.evaluate(makeCondition(.downloadedFromWebsite, .contains, "example.com"), path: file))
         #expect(ConditionEvaluator.evaluate(makeCondition(.downloadedFromWebsite, .contains, "Example.com"), path: file))
+        #expect(!ConditionEvaluator.evaluate(makeCondition(.downloadedFromWebsite, .doesNotContain, "EXAMPLE.COM"), path: file))
     }
 
     @Test func missingDownloadMetadataMatchesNothingPositiveAndEverythingNegative() throws {

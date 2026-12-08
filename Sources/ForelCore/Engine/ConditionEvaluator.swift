@@ -25,11 +25,11 @@ public enum ConditionEvaluator {
 
         switch condition.kind {
         case .name:
-            return matchName(condition.operator, url: url, condition.value)
+            return matchName(condition.operator, url: url, condition.value, matchCase: condition.matchCase)
 
         case .comment:
             guard let comment = FinderComment.read(path) else { return false }
-            return matchString(condition.operator, comment, condition.value)
+            return matchString(condition.operator, comment, condition.value, matchCase: condition.matchCase)
 
         case .locked:
             // Finder's Locked checkbox sets the user immutable flag, rather
@@ -54,7 +54,7 @@ public enum ConditionEvaluator {
         case .extension_:
             let ext = url.pathExtension.lowercased()
             let value = condition.value.trimmingPrefix(while: { $0 == "." }).lowercased()
-            return matchString(condition.operator, ext, value)
+            return matchString(condition.operator, ext, value, matchCase: false)
 
         case .kind:
             guard let attrs else { return false }
@@ -124,16 +124,16 @@ public enum ConditionEvaluator {
             return matchDate(condition.operator, opened, condition.value)
 
         case .downloadedFromWebsite:
-            return matchAnyOf(condition.operator, DownloadMetadata.websiteURLs(path), condition.value)
+            return matchAnyOf(condition.operator, DownloadMetadata.websiteURLs(path), condition.value, matchCase: condition.matchCase)
 
         case .downloadedWithApp:
             guard let app = DownloadMetadata.downloadedWithApp(path) else {
-                return matchAnyOf(condition.operator, [], condition.value)
+                return matchAnyOf(condition.operator, [], condition.value, matchCase: condition.matchCase)
             }
-            return matchDownloadedApp(condition.operator, app, condition.value)
+            return matchDownloadedApp(condition.operator, app, condition.value, matchCase: condition.matchCase)
 
         case .rawWhereFromMetadata:
-            return matchAnyOf(condition.operator, DownloadMetadata.whereFroms(path), condition.value)
+            return matchAnyOf(condition.operator, DownloadMetadata.whereFroms(path), condition.value, matchCase: condition.matchCase)
         }
     }
 
@@ -145,7 +145,7 @@ public enum ConditionEvaluator {
     static func evaluateContents(_ condition: Condition, path: String, allowOCR: Bool = true) -> (matched: Bool, strategy: ContentStrategy, message: String?) {
         let result = ContentExtractor.extract(path: path, allowOCR: allowOCR)
         if let text = result.text {
-            return (matchString(condition.operator, text, condition.value), result.strategy, result.message)
+            return (matchString(condition.operator, text, condition.value, matchCase: condition.matchCase), result.strategy, result.message)
         }
         // Nothing readable in-process. For formats macOS indexes but we can't
         // read directly (e.g. legacy .xls), fall back to Spotlight — which can
@@ -165,35 +165,28 @@ public enum ConditionEvaluator {
     /// `tags` condition above), which gives the right behavior when the list
     /// is empty — e.g. a file with no download metadata at all: every
     /// positive operator is `false`, every negative operator is `true`.
-    private static func matchAnyOf(_ operator_: Operator, _ haystacks: [String], _ needle: String) -> Bool {
+    private static func matchAnyOf(_ operator_: Operator, _ haystacks: [String], _ needle: String, matchCase: Bool) -> Bool {
         switch operator_ {
-        case .is: return haystacks.contains { $0 == needle }
-        case .isNot: return !haystacks.contains { $0 == needle }
-        case .contains: return haystacks.contains { $0.contains(needle) }
-        case .doesNotContain: return !haystacks.contains { $0.contains(needle) }
-        case .startsWith: return haystacks.contains { $0.hasPrefix(needle) }
-        case .endsWith: return haystacks.contains { $0.hasSuffix(needle) }
-        case .matchesRegex:
-            guard let re = try? NSRegularExpression(pattern: needle) else { return false }
-            return haystacks.contains { re.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil }
-        default:
-            return false
+        case .isNot: return !matchAnyOf(.is, haystacks, needle, matchCase: matchCase)
+        case .doesNotContain: return !matchAnyOf(.contains, haystacks, needle, matchCase: matchCase)
+        default: return haystacks.contains { matchString(operator_, $0, needle, matchCase: matchCase) }
         }
     }
 
-    private static func matchDownloadedApp(_ operator_: Operator, _ actual: String, _ expected: String) -> Bool {
+    private static func matchDownloadedApp(_ operator_: Operator, _ actual: String, _ expected: String, matchCase: Bool) -> Bool {
         switch operator_ {
         case .is:
-            return appNamesMatch(actual: actual, expected: expected)
+            return appNamesMatch(actual: actual, expected: expected, matchCase: matchCase)
         case .isNot:
-            return !appNamesMatch(actual: actual, expected: expected)
+            return !appNamesMatch(actual: actual, expected: expected, matchCase: matchCase)
         default:
-            return matchAnyOf(operator_, [actual], expected)
+            return matchAnyOf(operator_, [actual], expected, matchCase: matchCase)
         }
     }
 
-    private static func appNamesMatch(actual: String, expected: String) -> Bool {
-        actual == expected || actual == quarantineAgentAlias(forAppName: expected)
+    private static func appNamesMatch(actual: String, expected: String, matchCase: Bool) -> Bool {
+        matchString(.is, actual, expected, matchCase: matchCase)
+            || matchString(.is, actual, quarantineAgentAlias(forAppName: expected), matchCase: matchCase)
     }
 
     private static func quarantineAgentAlias(forAppName name: String) -> String {
@@ -321,19 +314,39 @@ public enum ConditionEvaluator {
         }
     }
 
-    private static func matchString(_ operator_: Operator, _ haystack: String, _ needle: String) -> Bool {
-        switch operator_ {
-        case .is: return haystack == needle
-        case .isNot: return haystack != needle
-        case .contains: return haystack.contains(needle)
-        case .doesNotContain: return !haystack.contains(needle)
-        case .startsWith: return haystack.hasPrefix(needle)
-        case .endsWith: return haystack.hasSuffix(needle)
-        case .matchesRegex:
-            guard let re = try? NSRegularExpression(pattern: needle) else { return false }
+    /// Text conditions ignore case, like Finder: "invoice" matches
+    /// "Invoice.pdf". Match Case on a condition compares the text exactly,
+    /// as every condition did before the option existed. Accents always count.
+    private static func matchString(_ operator_: Operator, _ haystack: String, _ needle: String, matchCase: Bool) -> Bool {
+        if operator_ == .matchesRegex {
+            guard let re = try? NSRegularExpression(pattern: needle, options: matchCase ? [] : .caseInsensitive) else {
+                return false
+            }
             return re.firstMatch(in: haystack, range: NSRange(haystack.startIndex..., in: haystack)) != nil
-        default:
-            return false
+        }
+        if matchCase {
+            switch operator_ {
+            case .is: return haystack == needle
+            case .isNot: return haystack != needle
+            case .contains: return haystack.contains(needle)
+            case .doesNotContain: return !haystack.contains(needle)
+            case .startsWith: return haystack.hasPrefix(needle)
+            case .endsWith: return haystack.hasSuffix(needle)
+            default: return false
+            }
+        }
+        // An empty value is found in any text, as with String.contains.
+        func finds(_ options: String.CompareOptions) -> Bool {
+            needle.isEmpty || haystack.range(of: needle, options: options.union(.caseInsensitive)) != nil
+        }
+        switch operator_ {
+        case .is: return haystack.compare(needle, options: .caseInsensitive) == .orderedSame
+        case .isNot: return haystack.compare(needle, options: .caseInsensitive) != .orderedSame
+        case .contains: return finds([])
+        case .doesNotContain: return !finds([])
+        case .startsWith: return finds(.anchored)
+        case .endsWith: return finds([.anchored, .backwards])
+        default: return false
         }
     }
 
@@ -341,16 +354,17 @@ public enum ConditionEvaluator {
     /// exact comparisons also accept the complete filename. This keeps rules
     /// such as `Name is invoice` working while allowing exclusions copied from
     /// Finder, such as `Name is not Desktop.ini`, to compare the intended name.
-    private static func matchName(_ operator_: Operator, url: URL, _ needle: String) -> Bool {
+    private static func matchName(_ operator_: Operator, url: URL, _ needle: String, matchCase: Bool) -> Bool {
         let stem = url.deletingPathExtension().lastPathComponent
         let fullName = url.lastPathComponent
         switch operator_ {
         case .is:
-            return stem == needle || fullName == needle
+            return matchString(.is, stem, needle, matchCase: matchCase)
+                || matchString(.is, fullName, needle, matchCase: matchCase)
         case .isNot:
-            return stem != needle && fullName != needle
+            return !matchName(.is, url: url, needle, matchCase: matchCase)
         default:
-            return matchString(operator_, stem, needle)
+            return matchString(operator_, stem, needle, matchCase: matchCase)
         }
     }
 

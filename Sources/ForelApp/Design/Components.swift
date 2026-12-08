@@ -488,15 +488,17 @@ struct SecondaryButtonStyle: ButtonStyle {
 /// Compact circular icon button.
 struct IconButtonStyle: ButtonStyle {
     var role: ButtonRole? = nil
+    /// Filled with the accent color, for a button that toggles an option on.
+    var isOn = false
 
     func makeBody(configuration: Configuration) -> some View {
-        let tint = role == .destructive ? ForelTheme.danger : ForelTheme.secondaryText
+        let tint = isOn ? Color.white : role == .destructive ? ForelTheme.danger : ForelTheme.secondaryText
         return configuration.label
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(tint)
             .frame(width: 28, height: 28)
-            .background(Circle().fill(ForelTheme.surface))
-            .overlay(Circle().strokeBorder(ForelTheme.surfaceBorder))
+            .background(Circle().fill(isOn ? ForelTheme.accent : ForelTheme.surface))
+            .overlay(Circle().strokeBorder(isOn ? Color.clear : ForelTheme.surfaceBorder))
             .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(Circle())
     }

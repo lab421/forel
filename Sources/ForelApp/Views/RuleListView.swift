@@ -654,7 +654,7 @@ private struct RuleDetails: View {
                 icon: condition.kind.iconSystemName,
                 badge: condition.kind.label,
                 title: "\(condition.operator.label) \(condition.value)",
-                detail: nil
+                detail: condition.matchCase && condition.kind.supportsMatchCase ? L10n.string("match_case") : nil
             )
         }
     }
