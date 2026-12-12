@@ -60,7 +60,7 @@ struct SettingsView: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 2) {
-            ForEach(SettingsCategory.allCases) { category in
+            ForEach(SettingsCategory.available) { category in
                 SettingsSidebarRow(
                     category: category,
                     isSelected: navigation.selectedCategory == category,
@@ -347,6 +347,11 @@ enum SettingsCategory: CaseIterable, Identifiable {
     case general, permissions, license, updates, about
 
     var id: Self { self }
+
+    /// Hides Updates in a build that can't update itself (the App Store build).
+    static var available: [SettingsCategory] {
+        allCases.filter { $0 != .updates || BuildCapabilities.current.supportsSelfUpdates }
+    }
 
     var title: String {
         switch self {

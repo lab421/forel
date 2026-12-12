@@ -113,7 +113,8 @@ final class UpdaterManager: ObservableObject {
     /// which has the same problem. Nothing to install in either case (see
     /// `installUpdate()`'s own check), so just don't check at all.
     private var canCheckForUpdates: Bool {
-        Bundle.main.bundleURL.pathExtension == "app" && !AppInfo.isDevelopmentBuild
+        BuildCapabilities.current.supportsSelfUpdates
+            && Bundle.main.bundleURL.pathExtension == "app" && !AppInfo.isDevelopmentBuild
     }
 
     func checkForUpdates() {
