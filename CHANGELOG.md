@@ -3,6 +3,11 @@
 All notable changes to Forel are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+- Forel built with Xcode 26.6 no longer stops at launch on a Mac without its build folder, and shows the icon packaged in the app.
+
 ## [1.2.2] - 2026-12-06
 
 ### Added
