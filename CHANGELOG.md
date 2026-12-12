@@ -3,6 +3,11 @@
 All notable changes to Forel are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- Forel is now available in Turkish. It follows the language of macOS, or choose Türkçe in Settings > General > Language.
+
 ## [1.2.2] - 2026-12-06
 
 ### Added
