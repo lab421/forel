@@ -12,8 +12,13 @@ All notable changes to Forel are documented here. Format loosely follows
 - New text conditions ignore capital letters, like Finder: "invoice" finds "Invoice.pdf". Click Aa next to the value to match case. Conditions you already have keep matching case.
 
 ### Fixed
+- Rename patterns now accept {year}, {month}, {day}, {hour}, {minute}, {quarter}, and {kind}, like destination folders, e.g. {year}-{month}-{day} {name}. They used to be left in the file name as typed.
 - Builds that can't update themselves, such as the App Store build, no longer check GitHub for updates and no longer show the Updates settings.
 - Forel built with Xcode 26.6 no longer stops at launch on a Mac without its build folder, and shows the icon packaged in the app.
+
+### Changed
+- The Rename editor has a button for each of its 13 tokens, grouped into File, Dates, and Creation date, and wrapping onto new rows. Clicking a highlighted button removes its token. The preview now also fills in {date_created}, {date_modified}, and {size}, and stays hidden until a pattern is typed.
+- In the rule editor, an action's menu and buttons now line up with the top of taller actions such as Rename and Run Script, instead of their middle.
 
 ## [1.2.2] - 2026-12-06
 
