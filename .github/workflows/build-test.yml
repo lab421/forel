@@ -1,0 +1,66 @@
+name: Build a test app
+
+# Собирает Forel.app с твоим переводом и кладёт его в артефакты запуска.
+# Запускать вручную: Actions → Build a test app → Run workflow.
+# Секреты не нужны: подпись ad-hoc, без notarization, поэтому приложение
+# запустится только на твоём Mac и только после «Открыть» через контекстное меню.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FOREL_XCODE: "26.5"
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          xcode_app="$(ls -1d /Applications/Xcode_"$FOREL_XCODE"*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1 || true)"
+          if [[ -z "$xcode_app" ]]; then
+            echo "Xcode $FOREL_XCODE is not installed on this runner. Installed:" >&2
+            ls -1d /Applications/Xcode*.app >&2 || true
+            exit 1
+          fi
+          sudo xcode-select -switch "$xcode_app/Contents/Developer"
+          xcodebuild -version
+          swift --version
+
+      - name: Show the Russian files the build will pick up
+        run: |
+          set -euo pipefail
+          ls -1 Localization
+          plutil -lint Localization/ru.lproj/Localizable.strings
+          plutil -lint Localization/ru.lproj/InfoPlist.strings
+
+      - name: Package (unsigned)
+        run: ./build.sh package universal v0.0.0-local
+
+      - name: Sign ad-hoc so the app can run on Apple Silicon
+        run: |
+          set -euo pipefail
+          codesign --force --deep --sign - dist/release/Forel.app
+          codesign --verify --deep --strict --verbose=2 dist/release/Forel.app
+
+      - name: Zip the app
+        run: |
+          set -euo pipefail
+          /usr/bin/ditto -c -k --keepParent dist/release/Forel.app Forel-ru-test.zip
+          ls -lh Forel-ru-test.zip
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: Forel-ru-test
+          path: Forel-ru-test.zip
+          if-no-files-found: error
+          retention-days: 14
