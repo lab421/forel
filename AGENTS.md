@@ -99,9 +99,10 @@ tools/pr.sh "feat: Run rules on …" --body-file pr.md   # push, then open or up
 - A branch is `<type>/<name>`, and its commit and PR titles start with the same type: `feat: Add …`, `fix: …`. Types: feat, fix, docs, chore, refactor, test, style, perf.
 - `feat` and `fix` branches add an entry under `## [Unreleased]` in `CHANGELOG.md`; `tools/pr.sh` and `tools/check.sh` refuse to go on without one.
 - Build and test when the code is done, before asking to commit: `tools/check.sh` runs both. `tools/pr.sh` only checks the changelog, so pushing stays quick.
+- Then review the diff with the prompt in `tools/review-prompt.md` (bugs, regressions, backward compatibility) and share the result with the maintainer.
 - A PR description follows `.github/pull_request_template.md`.
 - `tools/pr.sh` pushes with a fine-grained token kept in `.git/forel_token` (outside the repository's files, so never committed): limited to this repository, with Contents and Pull requests set to read and write. `gh` isn't used. `--dry-run` shows what it would push and open without doing it.
-- Agents work in this order, and ask the maintainer before each git step: start the branch with `tools/start.sh`; change files without committing while the maintainer reviews the diff, and run `tools/check.sh` once the code is done; commit only when told to, with a title in the format above; open the pull request with `tools/pr.sh` and a filled-in template; push later commits to it with `tools/pr.sh`. Never push or call GitHub without the go-ahead for that push, and never merge.
+- Agents work in this order, and ask the maintainer before each git step: start the branch with `tools/start.sh`; change files without committing while the maintainer reviews the diff, and once the code is done run `tools/check.sh` and the review in `tools/review-prompt.md`; commit only when told to, with a title in the format above; open the pull request with `tools/pr.sh` and a filled-in template; push later commits to it with `tools/pr.sh`. Never push or call GitHub without the go-ahead for that push, and never merge.
 - Contributor PRs come from forks; pushing to `origin` doesn't update them.
 
 ## Localization

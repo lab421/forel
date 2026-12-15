@@ -35,7 +35,7 @@ import Testing
             #expect(ConditionEvaluator.evaluate(makeCondition(.comment, op, value), path: path), "\(op)")
         }
         let nonmatches: [Operator: String] = [
-            .is: "2026", .isNot: comment, .contains: "client",
+            .is: "2026", .isNot: comment, .contains: "Fournisseur",
             .doesNotContain: "Client", .startsWith: "Projet", .endsWith: "2026",
             .matchesRegex: "^Rejected",
         ]
@@ -43,6 +43,9 @@ import Testing
             #expect(!ConditionEvaluator.evaluate(makeCondition(.comment, op, value), path: path), "\(op)")
         }
         #expect(!ConditionEvaluator.evaluate(makeCondition(.comment, .matchesRegex, "["), path: path))
+        // Like the name, a comment ignores case.
+        #expect(ConditionEvaluator.evaluate(makeCondition(.comment, .contains, "client"), path: path))
+        #expect(ConditionEvaluator.evaluate(makeCondition(.comment, .startsWith, "à VALIDER"), path: path))
     }
 
     @Test func absentCommentsAreEmptyButInvalidOrMissingFilesDoNotMatchNegativeConditions() throws {

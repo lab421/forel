@@ -144,6 +144,15 @@ public extension ConditionKind {
         }
     }
 
+    /// Conditions that compare text the user types, and so offer Match Case.
+    /// Extensions and tags always ignore case.
+    var supportsMatchCase: Bool {
+        switch self {
+        case .name, .comment, .contents, .downloadedFromWebsite, .rawWhereFromMetadata: return true
+        default: return false
+        }
+    }
+
     /// SF Symbol for the condition in the kind picker.
     var iconSystemName: String {
         switch self {

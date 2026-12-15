@@ -192,6 +192,18 @@ public final class Database: @unchecked Sendable {
             """
         )
         try runMigrations()
+        try addConditionMatchCase()
+    }
+
+    /// Match Case on conditions. Text conditions now ignore capital letters
+    /// unless it's on, and it defaults to on so a condition saved before the
+    /// option, or by an older Forel, keeps matching case as it always did.
+    /// Added without a schema version, like the monthly quota, so an older
+    /// Forel can still open the database: it names its columns and never
+    /// sees this one.
+    private func addConditionMatchCase() throws {
+        if try tableHasColumn("conditions", "match_case") { return }
+        try exec("ALTER TABLE conditions ADD COLUMN match_case INTEGER NOT NULL DEFAULT 1;")
     }
 
     // MARK: - App settings
@@ -585,7 +597,7 @@ public final class Database: @unchecked Sendable {
                     priority: try nextRulePriority(folderId: toFolderID)
                 )
                 copy.conditions = source.conditions.map {
-                    Condition(ruleId: copy.id, kind: $0.kind, operator: $0.operator, value: $0.value)
+                    Condition(ruleId: copy.id, kind: $0.kind, operator: $0.operator, value: $0.value, matchCase: $0.matchCase)
                 }
                 copy.actions = source.actions.map {
                     Action(ruleId: copy.id, kind: $0.kind, params: $0.params, position: $0.position)
@@ -686,7 +698,7 @@ public final class Database: @unchecked Sendable {
     /// Values a newer Forel saved and this version doesn't know are collected
     /// in `unsupported`, so the rule is held back instead of guessed.
     private func listConditions(ruleId: String, unsupported: inout [String]) throws -> [Condition] {
-        let stmt = try statement("SELECT id, rule_id, kind, operator, value FROM conditions WHERE rule_id=?1")
+        let stmt = try statement("SELECT id, rule_id, kind, operator, value, match_case FROM conditions WHERE rule_id=?1")
         stmt.bind(1, ruleId)
         var conditions: [Condition] = []
         while try stmt.step() {
@@ -699,7 +711,8 @@ public final class Database: @unchecked Sendable {
                     ruleId: stmt.columnText(1),
                     kind: ConditionKind(dbValue: stmt.columnText(2)),
                     operator: Operator(dbValue: stmt.columnText(3)),
-                    value: stmt.columnText(4)
+                    value: stmt.columnText(4),
+                    matchCase: stmt.columnInt64(5) != 0
                 )
             )
         }
@@ -707,12 +720,13 @@ public final class Database: @unchecked Sendable {
     }
 
     private func insertCondition(_ condition: Condition) throws {
-        let stmt = try statement("INSERT INTO conditions (id, rule_id, kind, operator, value) VALUES (?1,?2,?3,?4,?5)")
+        let stmt = try statement("INSERT INTO conditions (id, rule_id, kind, operator, value, match_case) VALUES (?1,?2,?3,?4,?5,?6)")
         stmt.bind(1, condition.id)
         stmt.bind(2, condition.ruleId)
         stmt.bind(3, condition.kind.rawValue)
         stmt.bind(4, condition.operator.rawValue)
         stmt.bind(5, condition.value)
+        stmt.bind(6, bool: condition.matchCase)
         try stmt.runToCompletion()
     }
 
