@@ -9,6 +9,9 @@ All notable changes to Forel are documented here. Format loosely follows
 - Forel is now available in Turkish. It follows the language of macOS, or choose Türkçe in Settings > General > Language.
 - Forel is now available in Simplified Chinese. It follows the language of your Mac, or the one you choose in Settings > General > Language, applied after a relaunch.
 
+### Fixed
+- Builds that can't update themselves, such as the App Store build, no longer check GitHub for updates and no longer show the Updates settings.
+
 ## [1.2.2] - 2026-12-06
 
 ### Added
