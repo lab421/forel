@@ -106,9 +106,9 @@ tools/pr.sh "feat: Run rules on …" --body-file pr.md   # push, then open or up
 
 ## Localization
 
-Forel is written in English and translated into French, Spanish, and German. It follows the language set in macOS unless the user picks one in Settings > General > Language, which writes the same per-app preference as System Settings > General > Language & Region > Applications (`AppLanguage`). The languages offered come from the `.lproj` folders in `Localization/`, so a language added there appears automatically.
+Forel is written in English and translated into French, Spanish, German, and Turkish. It follows the language set in macOS unless the user picks one in Settings > General > Language, which writes the same per-app preference as System Settings > General > Language & Region > Applications (`AppLanguage`). The languages offered come from the `.lproj` folders in `Localization/`, so a language added there appears automatically.
 
-- Each language has one key/value file, `Localization/<language>.lproj/Localizable.strings`, grouped by screen with `//` comments. All four files have the same sections and keys in the same order; `en.lproj` is the reference.
+- Each language has one key/value file, `Localization/<language>.lproj/Localizable.strings`, grouped by screen with `//` comments. All the files have the same sections and keys in the same order; `en.lproj` is the reference.
   ```
   // Settings
   "settings_language" = "Langue";
@@ -122,7 +122,7 @@ Forel is written in English and translated into French, Spanish, and German. It 
 - `build.sh` checks each file with `plutil -lint` and copies the `.lproj` folders into the app's own `Contents/Resources`. They are deliberately not SwiftPM resources: Foundation looks in the main bundle. `swift test` (a debug build without that bundle) reads English from `Localization/en.lproj` directly.
 - `LocalizationFilesTests` fails when a key the code uses is missing from English, when English has a key the code no longer uses, when a language misses or adds a key, when a key is written twice, when a translation loses a placeholder, or when ForelApp has a hard-coded SwiftUI literal. So after adding, changing, or removing text: add the key to every language file, in the same section, and translate it.
 - To add a language, copy `en.lproj` to `<code>.lproj`, translate the values, and add its plural rule to `L10n.usesOneForm` if it differs.
-- Translations follow Apple's terminology for each language (Finder, System Settings, Trash…) and address the user the way macOS does: "vous" in French, "tú" in Spanish, "du" in German. Keep `{tokens}`, `$FOREL_FILE`, and `%@` placeholders as they are.
+- Translations follow Apple's terminology for each language (Finder, System Settings, Trash…) and address the user the way macOS does: "vous" in French, "tú" in Spanish, "du" in German, "siz" in Turkish. Keep `{tokens}`, `$FOREL_FILE`, and `%@` placeholders as they are.
 - One key per sentence with arguments; never concatenate fragments, and never compare displayed text in code. Use `.textCase(.uppercase)` rather than `.uppercased()`, and `FormatStyle` for displayed dates, numbers, and sizes.
 - Never translate text that ends up on disk or in stored data: folder and file names produced by actions (`{kind}`, `{extension}`'s "No Extension", date formats), destination tokens, and the user's own data.
 
