@@ -1,5 +1,6 @@
 // 通用
 "forel" = "Forel";
+"match_case" = "区分大小写";
 "github_repository" = "GitHub 仓库";
 "watching" = "监听中";
 "watched_folders" = "监听的文件夹";
@@ -226,6 +227,7 @@
 "rule_editor_archive_matches_compressed_formats" = "“压缩包”会匹配 ZIP、TAR、GZ、7Z、RAR、XZ、ZST、TGZ、TBZ 和 CAB 等压缩格式。";
 "rule_editor_invalid_regular_expression" = "无效的正则表达式";
 "rule_editor_regex_pattern" = "正则表达式";
+"rule_editor_match_case_help" = "区分大小写：“Invoice”不会匹配“invoice”。关闭时忽略大小写。";
 "rule_editor_minutes" = "分钟";
 "rule_editor_hours" = "小时";
 "rule_editor_days" = "天";

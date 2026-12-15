@@ -1,5 +1,6 @@
 // Common
 "forel" = "Forel";
+"match_case" = "Büyük/Küçük Harf Eşleştir";
 "github_repository" = "GitHub Deposu";
 "watching" = "İzleniyor";
 "watched_folders" = "İzlenen Klasörler";
@@ -226,6 +227,7 @@
 "rule_editor_archive_matches_compressed_formats" = "Arşiv; ZIP, TAR, GZ, 7Z, RAR, XZ, ZST, TGZ, TBZ ve CAB gibi sıkıştırılmış biçimlerle eşleşir.";
 "rule_editor_invalid_regular_expression" = "Geçersiz düzenli ifade";
 "rule_editor_regex_pattern" = "Regex kalıbı";
+"rule_editor_match_case_help" = "Büyük/Küçük Harf Eşleştir: “Invoice”, “invoice” ile eşleşmez. Kapalıyken büyük ve küçük harfler ayrılmaz.";
 "rule_editor_minutes" = "dakika";
 "rule_editor_hours" = "saat";
 "rule_editor_days" = "gün";
