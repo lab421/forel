@@ -1026,45 +1026,22 @@ final class AppModel: ObservableObject {
     func installRecipes(_ selections: [RecipeSelection]) throws -> [WatchedFolder] {
         guard recipeFoldersFitPlan(selections) else { throw FreePlanError.folderLimit }
         var installed: [WatchedFolder] = []
-        for group in Self.recipeRulesByFolder(selections) {
-            let folder: WatchedFolder
-            if let existing = watchedFolder(at: group.folder) {
-                folder = existing
-            } else {
-                folder = WatchedFolder(path: group.folder)
-                try db.withLock { db in try db.insertFolder(folder, isPro: isPro) }
-                reloadFolders()
-            }
-            try db.withLock { db in
-                let existingIds = Set(try db.listRules(folderId: folder.id).map(\.id))
-                var catchAllIds = Set<String>()
-                var recipes: [OnboardingRecipe] = []
-                for (recipe, _) in group.rules where !recipes.contains(recipe) { recipes.append(recipe) }
-                for recipe in recipes {
-                    // The ids of the rules a recipe made, comma-separated.
-                    let key = "onboarding_recipe_\(recipe.rawValue)"
-                    let installedIds = (try db.getSetting(key) ?? "").split(separator: ",").map(String.init)
-                    let stillThere = installedIds.filter(existingIds.contains)
-                    if !stillThere.isEmpty {
-                        if recipe.isCatchAll { catchAllIds.formUnion(stillThere) }
-                        continue
+        // One transaction: a failure part way leaves no folder watched with
+        // only some of its rules.
+        try db.withLock { db in
+            try db.transaction {
+                for group in Self.recipeRulesByFolder(selections) {
+                    let folder: WatchedFolder
+                    if let existing = watchedFolder(at: group.folder) {
+                        folder = existing
+                    } else {
+                        folder = WatchedFolder(path: group.folder)
+                        try db.insertFolder(folder, isPro: isPro)
                     }
-                    var ids: [String] = []
-                    for case let (ruleRecipe, draft) in group.rules where ruleRecipe == recipe {
-                        var rule = draft
-                        rule.folderId = folder.id
-                        try db.insertRule(rule, isPro: isPro)
-                        ids.append(rule.id)
-                    }
-                    try db.setSetting(key, ids.joined(separator: ","))
-                    if recipe.isCatchAll { catchAllIds.formUnion(ids) }
-                }
-                let rules = try db.listRules(folderId: folder.id)
-                if let order = OnboardingRecipe.orderPuttingCatchAllLast(rules, catchAllIds: catchAllIds) {
-                    try db.reorderRules(folderId: folder.id, ruleIds: order)
+                    try installRecipeRules(group.rules, in: folder, db: db)
+                    installed.append(folder)
                 }
             }
-            installed.append(folder)
         }
         if let first = installed.first {
             selectedFolderId = first.id
@@ -1072,6 +1049,38 @@ final class AppModel: ObservableObject {
         }
         reloadFolders()
         return installed
+    }
+
+    /// Adds the rules of each recipe to `folder`, unless an earlier visit
+    /// already did and they're still there, then puts the catch-all last.
+    private func installRecipeRules(_ rules: [(recipe: OnboardingRecipe, rule: Rule)], in folder: WatchedFolder, db: Database) throws {
+        let existingIds = Set(try db.listRules(folderId: folder.id).map(\.id))
+        var catchAllIds = Set<String>()
+        var recipes: [OnboardingRecipe] = []
+        for (recipe, _) in rules where !recipes.contains(recipe) { recipes.append(recipe) }
+        for recipe in recipes {
+            // The ids of the rules a recipe made, comma-separated.
+            let key = "onboarding_recipe_\(recipe.rawValue)"
+            let installedIds = (try db.getSetting(key) ?? "").split(separator: ",").map(String.init)
+            let stillThere = installedIds.filter(existingIds.contains)
+            if !stillThere.isEmpty {
+                if recipe.isCatchAll { catchAllIds.formUnion(stillThere) }
+                continue
+            }
+            var ids: [String] = []
+            for case let (ruleRecipe, draft) in rules where ruleRecipe == recipe {
+                var rule = draft
+                rule.folderId = folder.id
+                try db.insertRule(rule, isPro: isPro)
+                ids.append(rule.id)
+            }
+            try db.setSetting(key, ids.joined(separator: ","))
+            if recipe.isCatchAll { catchAllIds.formUnion(ids) }
+        }
+        let current = try db.listRules(folderId: folder.id)
+        if let order = OnboardingRecipe.orderPuttingCatchAllLast(current, catchAllIds: catchAllIds) {
+            try db.reorderRules(folderId: folder.id, ruleIds: order)
+        }
     }
 
     func showNotice(title: String, message: String) {

@@ -35,6 +35,8 @@ public final class Database: @unchecked Sendable {
 
     private let handle: OpaquePointer
     private let lock = NSLock()
+    /// How many `transaction` calls are open, under the lock.
+    private var transactionDepth = 0
 
     public init(path: String) throws {
         var db: OpaquePointer?
@@ -85,15 +87,27 @@ public final class Database: @unchecked Sendable {
         try exec("PRAGMA user_version = \(version)")
     }
 
-    func transaction(_ body: () throws -> Void) throws {
-        try exec("BEGIN IMMEDIATE")
+    /// Runs `body` so that all of its changes are kept, or none if it throws.
+    /// Calls nest: one inside another (e.g. `insertRule` while installing a
+    /// recipe) is a savepoint of the outer transaction, which keeps or drops
+    /// everything together.
+    public func transaction(_ body: () throws -> Void) throws {
+        let savepoint = transactionDepth > 0 ? "nested_\(transactionDepth)" : nil
+        try exec(savepoint.map { "SAVEPOINT \($0)" } ?? "BEGIN IMMEDIATE")
+        transactionDepth += 1
+        defer { transactionDepth -= 1 }
         do {
             try body()
         } catch {
-            try? exec("ROLLBACK")
+            if let savepoint {
+                try? exec("ROLLBACK TO \(savepoint)")
+                try? exec("RELEASE \(savepoint)")
+            } else {
+                try? exec("ROLLBACK")
+            }
             throw error
         }
-        try exec("COMMIT")
+        try exec(savepoint.map { "RELEASE \($0)" } ?? "COMMIT")
     }
 
     // MARK: - Schema + migrations

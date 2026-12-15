@@ -33,6 +33,36 @@ import Darwin
         #expect(!ConditionEvaluator.evaluate(makeCondition(.sizeBytes, .greaterThan, "1 KB"), path: file))
     }
 
+    /// German and French write "1,5"; the comma is the decimal separator.
+    @Test func sizeThresholdReadsADecimalComma() {
+        #expect(ConditionEvaluator.parseSize("1,5 MB") == 1_572_864)
+        #expect(ConditionEvaluator.parseSize("1.5 MB") == 1_572_864)
+        #expect(ConditionEvaluator.parseSize("2,5") == 2)
+    }
+
+    /// The editor stores a dot. A comma is the decimal separator only where
+    /// the region writes decimals with it; elsewhere "1,000" means a thousand.
+    @Test func typedSizeKeepsTheRegionsDecimalSeparator() {
+        #expect(SizeValue.storedNumber("1,5", decimalSeparator: ",") == "1.5")
+        #expect(SizeValue.storedNumber("1.5", decimalSeparator: ",") == "1.5")
+        #expect(SizeValue.storedNumber("1,000", decimalSeparator: ".") == "1000")
+        #expect(SizeValue.storedNumber("1,000.5", decimalSeparator: ".") == "1000.5")
+        #expect(SizeValue.storedNumber("1.5", decimalSeparator: ".") == "1.5")
+        #expect(SizeValue.storedNumber("1.2.3", decimalSeparator: ".") == "1.23")
+        #expect(SizeValue.storedNumber("12 MB", decimalSeparator: ".") == "12")
+        #expect(SizeValue.storedNumber("", decimalSeparator: ",") == "")
+    }
+
+    /// Stored dates are Gregorian "YYYY-MM-DD", read the same whatever the
+    /// Mac's region or calendar.
+    @Test func calendarDateIsReadAsGregorian() throws {
+        let date = try #require(ConditionEvaluator.parseDate("2026-12-06"))
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = .current
+        let parts = gregorian.dateComponents([.year, .month, .day, .hour], from: date)
+        #expect(parts.year == 2026 && parts.month == 12 && parts.day == 6 && parts.hour == 0)
+    }
+
     @Test func sizeConditionSaturatesOversizedThresholds() throws {
         let dir = TempDir()
         let file = dir.file("data.bin", contents: "1234567890")

@@ -190,9 +190,7 @@ struct ForelSwitch: View {
 
     var body: some View {
         Button {
-            withAnimation(.snappy(duration: 0.16)) {
-                isOn.toggle()
-            }
+            isOn.toggle()
         } label: {
             Capsule()
                 .fill(isOn ? ForelTheme.accent : ForelTheme.surfaceBorder.opacity(0.9))
@@ -204,6 +202,11 @@ struct ForelSwitch: View {
                         .shadow(color: Color.black.opacity(0.25), radius: 1, y: 1)
                         .padding(.horizontal, 3)
                 }
+                // Only the switch animates. `withAnimation` around the toggle
+                // animated everything the binding changes, such as the paused
+                // banner above the rule list, and an animated List on
+                // macOS 15 can loop AppKit's layout until it crashes (#105).
+                .animation(.snappy(duration: 0.16), value: isOn)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L10n.string("enabled"))

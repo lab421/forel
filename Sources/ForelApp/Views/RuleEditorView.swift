@@ -969,10 +969,12 @@ private struct SizeValueEditor: View {
         }
     }
 
+    /// Shown with the region's decimal separator ("1,5" in German); stored
+    /// with a dot ("1.5 MB"), which the engine reads.
     private var numberBinding: Binding<String> {
         Binding(
-            get: { parts.number },
-            set: { value = "\($0.filter { $0.isNumber || $0 == "." }) \(parts.unit)" }
+            get: { parts.number.replacingOccurrences(of: ".", with: Self.decimalSeparator) },
+            set: { value = "\(Self.storedNumber($0)) \(parts.unit)" }
         )
     }
 
@@ -981,6 +983,12 @@ private struct SizeValueEditor: View {
             get: { parts.unit },
             set: { value = "\(parts.number) \($0)" }
         )
+    }
+
+    private static var decimalSeparator: String { Locale.current.decimalSeparator ?? "." }
+
+    private static func storedNumber(_ typed: String) -> String {
+        SizeValue.storedNumber(typed, decimalSeparator: decimalSeparator)
     }
 
     /// The stored value keeps the English unit ("10 MB"): the engine reads it.
@@ -996,7 +1004,7 @@ private struct SizeValueEditor: View {
 
     private var parts: (number: String, unit: String) {
         let pieces = value.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
-        let number = pieces.first?.filter { $0.isNumber || $0 == "." }
+        let number = pieces.first.map(Self.storedNumber)
         let rawUnit = pieces.count > 1 ? pieces[1] : "MB"
         let unit = ["bytes", "KB", "MB", "GB"].contains(rawUnit) ? rawUnit : "MB"
         return ((number?.isEmpty == false ? number! : "0"), unit)
@@ -1207,30 +1215,23 @@ private struct ActionRow: View {
         case .importToLibrary:
             let libTypeBinding = paramBinding(ActionParam.libraryType, defaultValue: LibraryType.music.rawValue)
             let libType = LibraryType(rawValue: libTypeBinding.wrappedValue)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Text(L10n.string("rule_editor_library"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(ForelTheme.secondaryText)
-                        .frame(width: 52, alignment: .trailing)
+            // The label column takes the width of its longest label
+            // ("Bibliothèque :", "Mediathek:"), so no translation wraps.
+            Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 6) {
+                GridRow {
+                    libraryFieldLabel(L10n.string("rule_editor_library"))
                     LibraryTypePicker(selection: libTypeBinding)
                 }
                 if libType == .music || libType == .tv {
                     let app = libType == .music ? "Music" : "TV"
-                    HStack(spacing: 6) {
-                        Text(L10n.string("rule_editor_playlist"))
-                            .font(.system(size: 11))
-                            .foregroundStyle(ForelTheme.secondaryText)
-                            .frame(width: 52, alignment: .trailing)
+                    GridRow {
+                        libraryFieldLabel(L10n.string("rule_editor_playlist"))
                         PlaylistPicker(selection: paramBinding(ActionParam.targetPlaylist), app: app)
                             .id(app)
                     }
                 } else if libType == .photos {
-                    HStack(spacing: 6) {
-                        Text(L10n.string("rule_editor_album"))
-                            .font(.system(size: 11))
-                            .foregroundStyle(ForelTheme.secondaryText)
-                            .frame(width: 52, alignment: .trailing)
+                    GridRow {
+                        libraryFieldLabel(L10n.string("rule_editor_album"))
                         AlbumPicker(selection: paramBinding(ActionParam.targetPlaylist))
                     }
                 }
@@ -1274,6 +1275,16 @@ private struct ActionRow: View {
                 action = Action(id: action.id, ruleId: action.ruleId, kind: newKind, params: .object(params), position: action.position)
             }
         )
+    }
+
+    private func libraryFieldLabel(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 11))
+            .foregroundStyle(ForelTheme.secondaryText)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(minWidth: 52, alignment: .trailing)
+            .gridColumnAlignment(.trailing)
     }
 
     private func paramBinding(_ key: String, defaultValue: String = "") -> Binding<String> {
@@ -1473,10 +1484,17 @@ private struct ActionOptionsView: View {
     }
 
     private var conflictResolutionOptions: some View {
-        let defaultResolution = action.kind == .importToLibrary ? MoveConflictResolution.skip.rawValue : MoveConflictResolution.rename.rawValue
-        let options = action.kind == .importToLibrary
-            ? MoveConflictResolution.allCases.filter { $0 != .rename }.map(\.rawValue)
-            : MoveConflictResolution.allCases.map(\.rawValue)
+        let defaultResolution = action.kind == .importToLibrary || action.kind == .rename ? MoveConflictResolution.skip.rawValue : MoveConflictResolution.rename.rawValue
+        let options: [String]
+        switch action.kind {
+        case .importToLibrary:
+            options = MoveConflictResolution.allCases.filter { $0 != .rename }.map(\.rawValue)
+        case .rename:
+            // Keep both last: Replace and Skip stay in Move and Copy's order.
+            options = (MoveConflictResolution.allCases.filter { $0 != .rename } + [.rename]).map(\.rawValue)
+        default:
+            options = MoveConflictResolution.allCases.map(\.rawValue)
+        }
         return VStack(alignment: .leading, spacing: 6) {
             Text(L10n.string("rule_editor_if_file_already_exists"))
                 .font(.system(size: 11, weight: .medium))
@@ -1485,7 +1503,13 @@ private struct ActionOptionsView: View {
             StringSelectMenu(
                 selection: paramBinding(ActionParam.onConflict, defaultValue: defaultResolution),
                 options: options,
-                label: { value in MoveConflictResolution(rawValue: value)?.label ?? value }
+                label: { value in
+                    // "Rename the file" would read oddly as an option of the Rename action itself.
+                    if action.kind == .rename, value == MoveConflictResolution.rename.rawValue {
+                        return L10n.string("rule_editor_keep_both_add_number")
+                    }
+                    return MoveConflictResolution(rawValue: value)?.label ?? value
+                }
             )
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -1531,7 +1555,7 @@ private struct ActionOptionsView: View {
     }
 
     private var renameOptions: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 12) {
             Toggle(isOn: cleanNameBinding) {
                 Text(L10n.string("rule_editor_clean_file_name"))
                     .font(.system(size: 12))
@@ -1539,6 +1563,8 @@ private struct ActionOptionsView: View {
             }
             .toggleStyle(.switch)
             .controlSize(.small)
+
+            conflictResolutionOptions
         }
     }
 
@@ -1922,9 +1948,7 @@ private struct RenamePatternEditor: View {
     }
 
     private func dateString() -> String {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: Date())
+        DateValueFormatter.string(from: Date())
     }
 
     private func tokenButton(_ token: (placeholder: String, label: String)) -> some View {

@@ -6,8 +6,15 @@ All notable changes to Forel are documented here. Format loosely follows
 ## [Unreleased]
 
 ### Added
+- Forel is now available in Turkish. It follows the language of macOS, or choose Türkçe in Settings > General > Language.
+- Forel is now available in Simplified Chinese. It follows the language of your Mac, or the one you choose in Settings > General > Language, applied after a relaunch.
+
+## [1.2.2] - 2026-12-06
+
+### Added
 - A welcome sheet suggests four ready-made recipes for new users: Downloads sorted by kind, invoices and receipts filed by year, screenshots filed by month, and archives and disk images installed. Open it again from Help > Welcome to Forel….
 - Filter files by Screenshot, with true or false, whatever their name or the language of your Mac.
+- Rename now has an "If a file already exists" option, like Move and Copy. Skip is the default.
 - Select all of a folder's rules in one click, then enable, disable, or delete the selected rules at once from the selection bar or the right-click menu. Pressing Delete also deletes the selected rules, after a confirmation.
 - Files that arrive in a watched folder while Forel isn't running (it was quit, or the Mac was off) now get their rules at the next launch. Files that were already there stay put.
 - New text conditions ignore capital letters, like Finder: "invoice" finds "Invoice.pdf". Click Aa next to the value to match case. Conditions you already have keep matching case.
@@ -15,7 +22,13 @@ All notable changes to Forel are documented here. Format loosely follows
 ### Fixed
 - A file moved out of a watched folder by one rule is no longer picked up by the folder's later rules.
 - License activation errors now explain why in your language, for example when the license is already used on another Mac or the key is for another app.
-
+- Changing only the case of a file name with Rename is no longer blocked.
+- Forel no longer crashes on macOS 15 when watching is turned on or rules run while the rule list is open. The Run Now result now appears without sliding in.
+- The "If" and "Do" labels of expanded rules no longer break onto two lines in German, French, and Spanish.
+- The Library, Playlist, and Album labels of Import to library are no longer cut off in French and German.
+- A size typed with a decimal comma, such as "1,5" MB in German or French, is no longer read as 15 MB.
+- Dates in file and folder names ({year}, {current_date}…) and date conditions use the Gregorian calendar even when the Mac uses another one, such as the Buddhist or Japanese calendar.
+  
 ## [1.2.1] - 2026-11-27
 
 ### Added
