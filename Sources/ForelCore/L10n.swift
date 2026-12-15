@@ -36,23 +36,43 @@ public enum L10n {
         format(value(for: key), args)
     }
 
-    /// Reads `key_one` or `key_other` depending on `count`, which becomes the
-    /// first `%@`; `args` follow it.
+    /// Reads the plural form `count` takes in the language shown — `key_one`,
+    /// `key_few`, `key_many`, or `key_other` — which becomes the first `%@`;
+    /// `args` follow it.
     public static func plural(_ key: String, _ count: Int, _ args: CVarArg...) -> String {
-        let category = usesOneForm(count, language: language) ? "one" : "other"
-        return format(value(for: "\(key)_\(category)"), [count] + args)
+        let form = pluralForm(count, language: language)
+        var text = translated("\(key)_\(form)")
+        if text == nil, form != "one", form != "other" {
+            // A language adding a form its table leaves out still reads.
+            text = translated("\(key)_other")
+        }
+        return format(text ?? key, [count] + args)
     }
 
-    /// Whether `count` takes the singular ("_one") form in `language`. French
-    /// treats 0 as singular ("0 fichier"); English, Spanish, and German only 1.
-    /// A language with more plural forms needs its rule here.
-    static func usesOneForm(_ count: Int, language: String) -> Bool {
+    /// The plural form `count` takes in `language`: "_one", "_few", "_many",
+    /// or "_other".
+    ///
+    /// French treats 0 as singular ("0 fichier"); English, Spanish, and German
+    /// only 1. Russian tells 1 ("1 файл"), 2–4 ("2 файла"), and 5 and above
+    /// ("5 файлов") apart, so its file carries "_few" and "_many" keys too.
+    static func pluralForm(_ count: Int, language: String) -> String {
         switch language.split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init) ?? language {
         case "fr", "pt":
-            return count == 0 || count == 1
+            return count == 0 || count == 1 ? "one" : "other"
+        case "ru":
+            let lastTwo = count % 100
+            let last = count % 10
+            if last == 1, lastTwo != 11 { return "one" }
+            if (2...4).contains(last), !(12...14).contains(lastTwo) { return "few" }
+            return "many"
         default:
-            return count == 1
+            return count == 1 ? "one" : "other"
         }
+    }
+
+    /// Whether `count` takes the singular ("_one") form in `language`.
+    static func usesOneForm(_ count: Int, language: String) -> Bool {
+        pluralForm(count, language: language) == "one"
     }
 
     private static let missing = "\u{0}missing"
@@ -63,9 +83,15 @@ public enum L10n {
     }
 
     private static func value(for key: String) -> String {
+        translated(key) ?? key
+    }
+
+    /// The value in the language shown, or in English when that language
+    /// leaves the key out, or `nil` when no file has it.
+    private static func translated(_ key: String) -> String? {
         let found = Bundle.main.localizedString(forKey: key, value: missing, table: nil)
         if found != missing { return found }
-        return english[key] ?? key
+        return english[key]
     }
 
     private static var englishPath: String? {
