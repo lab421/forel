@@ -11,6 +11,7 @@ All notable changes to Forel are documented here. Format loosely follows
 
 ### Fixed
 - Builds that can't update themselves, such as the App Store build, no longer check GitHub for updates and no longer show the Updates settings.
+- Forel built with Xcode 26.6 no longer stops at launch on a Mac without its build folder, and shows the icon packaged in the app.
 
 ## [1.2.2] - 2026-12-06
 

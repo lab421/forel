@@ -65,8 +65,7 @@ struct ForelMacApp: App {
                         .credits: Self.aboutCredits,
                     ]
 
-                    if let icon = Bundle.module.url(forResource: "AppIcon", withExtension: "png")
-                        .flatMap({ NSImage(contentsOf: $0) }) {
+                    if let icon = AppIcons.appIcon {
                         options[.applicationIcon] = icon
                     }
 

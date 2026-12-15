@@ -26,8 +26,8 @@ enum AppIcons {
 
     private static func loadImage(_ name: String) -> NSImage? {
         let candidates: [URL?] = [
-            Bundle.module.url(forResource: name, withExtension: "png"),
-            Bundle.module.url(forResource: name, withExtension: "png", subdirectory: "Resources"),
+            AppResources.bundle.url(forResource: name, withExtension: "png"),
+            AppResources.bundle.url(forResource: name, withExtension: "png", subdirectory: "Resources"),
             Bundle.main.resourceURL?.appendingPathComponent("Forel_ForelApp.bundle/Resources/\(name).png"),
             Bundle.main.resourceURL?.appendingPathComponent("Forel_ForelApp.bundle/Resources/Resources/\(name).png"),
             Bundle.main.resourceURL?.appendingPathComponent("Forel_ForelApp.bundle/Contents/Resources/\(name).png"),
