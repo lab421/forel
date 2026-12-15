@@ -6,6 +6,7 @@ All notable changes to Forel are documented here. Format loosely follows
 ## [Unreleased]
 
 ### Added
+- Reorder a rule's actions by dragging the handle at the left of each action in the rule editor, like rules and watched folders. Actions run from top to bottom.
 - Forel is now available in Turkish. It follows the language of macOS, or choose Türkçe in Settings > General > Language.
 - Forel is now available in Simplified Chinese. It follows the language of your Mac, or the one you choose in Settings > General > Language, applied after a relaunch.
 - New text conditions ignore capital letters, like Finder: "invoice" finds "Invoice.pdf". Click Aa next to the value to match case. Conditions you already have keep matching case.

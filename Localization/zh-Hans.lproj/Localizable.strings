@@ -185,6 +185,7 @@
 "rule_editor_conditions" = "条件";
 "rule_editor_conditions_rule_matches_every" = "无条件 — 此规则匹配范围内的所有文件。";
 "rule_editor_actions" = "操作";
+"rule_editor_drag_to_reorder_action" = "拖动以重新排序此操作";
 "rule_editor_actions_yet_add_least" = "还没有操作 — 至少添加一个，规则才会执行动作。";
 "rule_editor_rule_needs_name" = "规则需要一个名称。";
 "rule_editor_matching_files" = "匹配的文件";
