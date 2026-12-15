@@ -84,6 +84,27 @@ struct LocalizationFilesTests {
         }
     }
 
+    /// `.strings` files only understand `\U0412`-style escapes. macOS reads a
+    /// lowercase `В` as the letters "u0412", so a translation written that
+    /// way shows codes instead of text. Translations write the characters
+    /// themselves.
+    @Test func translationsWriteCharactersNotUnicodeEscapes() throws {
+        let escape = try NSRegularExpression(pattern: #"\\u[0-9A-Fa-f]{4}"#)
+        for language in Self.languages {
+            for file in ["Localizable.strings", "InfoPlist.strings"] {
+                let url = Self.localization.appendingPathComponent("\(language).lproj/\(file)")
+                guard let text = try? String(contentsOf: url, encoding: .utf8) else { continue }
+                let lines = text.components(separatedBy: "\n").enumerated().compactMap { index, line in
+                    escape.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) == nil ? nil : "\(index + 1)"
+                }
+                #expect(
+                    lines.isEmpty,
+                    "\(language).lproj/\(file) uses \\u escapes, shown as letters, on lines \(lines.prefix(5).joined(separator: ", ")): write the characters themselves"
+                )
+            }
+        }
+    }
+
     @Test func everyKeyTheCodeUsesHasEnglishText() {
         let english = Self.table("en") ?? [:]
         let missing = Self.usedKeys.subtracting(english.keys).sorted()
