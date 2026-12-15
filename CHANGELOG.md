@@ -3,6 +3,12 @@
 All notable changes to Forel are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- Forel is now available in Russian. It follows the language of your Mac, or the one you choose in Settings > General > Language, applied after a relaunch.
+- Russian gets the plural forms it needs, so counts read "1 правило", "2 правила", and "5 правил" instead of one form for every number.
+
 ## [1.2.2] - 2026-12-06
 
 ### Added

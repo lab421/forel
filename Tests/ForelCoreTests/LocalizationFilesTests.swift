@@ -63,6 +63,26 @@ struct LocalizationFilesTests {
         return keys
     }()
 
+    /// The keys the code reads with `L10n.plural("…")`, without their form
+    /// suffix: the languages that need more than "_one" and "_other" translate
+    /// each of these in more forms.
+    private static let pluralKeys: Set<String> = {
+        let pattern = try! NSRegularExpression(pattern: #"L10n\.plural\(\s*"([A-Za-z0-9_]+)""#)
+        var keys = Set<String>()
+        for source in swiftSources(in: "Sources") {
+            let text = source.text as NSString
+            for match in pattern.matches(in: source.text, range: NSRange(location: 0, length: text.length)) {
+                keys.insert(text.substring(with: match.range(at: 1)))
+            }
+        }
+        return keys
+    }()
+
+    /// Languages whose plural rule asks for forms English doesn't have:
+    /// Russian tells 1, 2–4, and 5 and above apart, so its file also carries
+    /// "_few" and "_many" for every plural key.
+    private static let extraPluralForms: [String: [String]] = ["ru": ["few", "many"]]
+
     private static func placeholders(_ value: String) -> [String] {
         let pattern = try! NSRegularExpression(pattern: #"%(\d+\$)?(@|ll?[a-zA-Z]|[a-zA-Z])"#)
         return pattern.matches(in: value, range: NSRange(value.startIndex..., in: value))
@@ -100,8 +120,12 @@ struct LocalizationFilesTests {
         let english = Set((Self.table("en") ?? [:]).keys)
         for language in Self.languages where language != "en" {
             let keys = Set((Self.table(language) ?? [:]).keys)
-            let missing = english.subtracting(keys).sorted()
-            let extra = keys.subtracting(english).sorted()
+            var expected = english
+            for form in Self.extraPluralForms[language] ?? [] {
+                expected.formUnion(Self.pluralKeys.map { "\($0)_\(form)" })
+            }
+            let missing = expected.subtracting(keys).sorted()
+            let extra = keys.subtracting(expected).sorted()
             #expect(missing.isEmpty, "Not translated in \(language): \(missing.joined(separator: ", "))")
             #expect(extra.isEmpty, "Not in English, so unused, in \(language): \(extra.joined(separator: ", "))")
         }
@@ -155,6 +179,16 @@ struct LocalizationFilesTests {
         #expect(L10n.usesOneForm(0, language: "fr"))
         #expect(L10n.usesOneForm(1, language: "fr-CA"))
         #expect(!L10n.usesOneForm(2, language: "fr"))
+        // Russian tells 1, 2–4, and 5 and above apart; 11 is not "one".
+        #expect(L10n.pluralForm(1, language: "ru") == "one")
+        #expect(L10n.pluralForm(21, language: "ru") == "one")
+        #expect(L10n.pluralForm(3, language: "ru") == "few")
+        #expect(L10n.pluralForm(22, language: "ru") == "few")
+        #expect(L10n.pluralForm(5, language: "ru") == "many")
+        #expect(L10n.pluralForm(0, language: "ru") == "many")
+        #expect(L10n.pluralForm(11, language: "ru") == "many")
+        #expect(L10n.pluralForm(14, language: "ru") == "many")
+        #expect(L10n.pluralForm(3, language: "en") == "other")
         #expect(L10n.plural("rule_list_rules_selected", 1) == "1 rule selected")
         #expect(L10n.plural("rule_list_rules_selected", 3) == "3 rules selected")
     }

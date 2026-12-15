@@ -1,0 +1,33 @@
+name: Build a test app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Build, sign ad-hoc, package
+        run: ./build.sh package ad-hoc universal v0.0.0-local --sign
+
+      - name: Zip the app
+        run: /usr/bin/ditto -c -k --keepParent dist/release/Forel.app Forel-ru-test.zip
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: Forel-ru-test
+          path: Forel-ru-test.zip
+          if-no-files-found: error
+          retention-days: 14
