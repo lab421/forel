@@ -308,6 +308,7 @@
 "rule_editor_token_minute" = "minuto";
 "rule_editor_token_quarter" = "trimestre";
 "rule_editor_token_remove_help" = "Quitar %@";
+"rule_editor_rename_advanced" = "Ajustes avanzados";
 "rule_editor_pattern_e_g_name" = "Patrón, p. ej. {name}-{current_date}.{extension}";
 "rule_editor_pattern_contains_which_allowed" = "⚠️ El patrón contiene «/», que no está permitido en los nombres de archivo";
 "rule_editor_pattern_resolves_which_valid" = "⚠️ El patrón da «%@», que no es un nombre de archivo válido";

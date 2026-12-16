@@ -308,6 +308,7 @@
 "rule_editor_token_minute" = "dakika";
 "rule_editor_token_quarter" = "çeyrek";
 "rule_editor_token_remove_help" = "%@ öğesini kaldır";
+"rule_editor_rename_advanced" = "Gelişmiş ayarlar";
 "rule_editor_pattern_e_g_name" = "Kalıp, örn. {name}-{current_date}.{extension}";
 "rule_editor_pattern_contains_which_allowed" = "⚠️ Kalıp, dosya adlarında izin verilmeyen '/' karakterini içeriyor";
 "rule_editor_pattern_resolves_which_valid" = "⚠️ Kalıbın sonucu '%@'; bu geçerli bir dosya adı değil";

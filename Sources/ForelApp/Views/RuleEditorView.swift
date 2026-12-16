@@ -1973,19 +1973,40 @@ private struct ArchiveNameEditor: View {
 private struct RenamePatternEditor: View {
     @Binding var pattern: String
     let cleanFileName: Bool
+    /// The token buttons stay behind Advanced, so a Rename action is a
+    /// single field until someone wants them.
+    @State private var showsTokens = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             GlassField(placeholder: L10n.string("rule_editor_pattern_e_g_name"), text: $pattern)
 
-            ForEach(RenamePatternTokens.groups, id: \.title) { group in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(group.title)
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(ForelTheme.secondaryText)
-                    TokenFlowLayout(spacing: 6) {
-                        ForEach(group.tokens, id: \.placeholder) { token in
-                            tokenButton(token)
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { showsTokens.toggle() }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .rotationEffect(.degrees(showsTokens ? 90 : 0))
+                    Text(L10n.string("rule_editor_rename_advanced"))
+                        .font(.system(size: 11, weight: .medium))
+                }
+                .foregroundStyle(ForelTheme.secondaryText)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(showsTokens ? L10n.string("rule_editor_expanded") : L10n.string("rule_editor_collapsed"))
+
+            if showsTokens {
+                ForEach(RenamePatternTokens.groups, id: \.title) { group in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(group.title)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(ForelTheme.secondaryText)
+                        TokenFlowLayout(spacing: 6) {
+                            ForEach(group.tokens, id: \.placeholder) { token in
+                                tokenButton(token)
+                            }
                         }
                     }
                 }
@@ -2032,20 +2053,46 @@ private struct RenamePatternEditor: View {
         DateValueFormatter.string(from: Date())
     }
 
-    /// Same native mini bordered buttons as the archive name editor; a token
-    /// already in the pattern shows as the prominent (filled) variant, and
+    /// A token already in the pattern shows in the accent color, and
     /// clicking it removes the token.
-    @ViewBuilder private func tokenButton(_ token: RenamePatternTokens.Token) -> some View {
+    private func tokenButton(_ token: RenamePatternTokens.Token) -> some View {
         let isActive = pattern.contains(token.placeholder)
-        let button = Button(token.label) {
+        return Button(token.label) {
             pattern = RenamePatternTokens.toggling(token.placeholder, in: pattern)
         }
-        .controlSize(.mini)
+        .buttonStyle(TokenButtonStyle(isOn: isActive))
         .help(isActive ? L10n.string("rule_editor_token_remove_help", token.placeholder) : L10n.string("rule_editor_insert", token.placeholder))
-        if isActive {
-            button.buttonStyle(.borderedProminent)
-        } else {
-            button.buttonStyle(.bordered)
+        .accessibilityAddTraits(isActive ? .isSelected : [])
+    }
+}
+
+/// A Rename token button: a small chip with a light background and regular
+/// text, filled with the accent color once its token is in the pattern.
+private struct TokenButtonStyle: ButtonStyle {
+    let isOn: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        Chip(configuration: configuration, isOn: isOn)
+    }
+
+    private struct Chip: View {
+        let configuration: ButtonStyleConfiguration
+        let isOn: Bool
+        @State private var isHovering = false
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
+            configuration.label
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(isOn ? Color.white : ForelTheme.primaryText)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(shape.fill(isOn ? ForelTheme.accent : ForelTheme.surface))
+                .background(shape.fill(Color.primary.opacity(isHovering && !isOn ? 0.06 : 0)))
+                .overlay(shape.strokeBorder(isOn ? Color.clear : ForelTheme.surfaceBorder))
+                .opacity(configuration.isPressed ? 0.7 : 1)
+                .contentShape(shape)
+                .onHover { isHovering = $0 }
         }
     }
 }

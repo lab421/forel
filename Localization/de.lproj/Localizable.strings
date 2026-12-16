@@ -308,6 +308,7 @@
 "rule_editor_token_minute" = "Minute";
 "rule_editor_token_quarter" = "Quartal";
 "rule_editor_token_remove_help" = "%@ entfernen";
+"rule_editor_rename_advanced" = "Erweiterte Einstellungen";
 "rule_editor_pattern_e_g_name" = "Muster, z. B. {name}-{current_date}.{extension}";
 "rule_editor_pattern_contains_which_allowed" = "⚠️ Das Muster enthält „/“, was in Dateinamen nicht erlaubt ist";
 "rule_editor_pattern_resolves_which_valid" = "⚠️ Das Muster ergibt „%@“, was kein gültiger Dateiname ist";
