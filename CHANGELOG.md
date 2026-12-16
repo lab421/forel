@@ -19,6 +19,8 @@ All notable changes to Forel are documented here. Format loosely follows
 ### Changed
 - The Rename editor has a button for each of its 13 tokens under Advanced Settings, grouped into File, Dates, and Creation date, and wrapping onto new rows. Clicking a highlighted button removes its token. The preview now also fills in {date_created}, {date_modified}, and {size}, and stays hidden until a pattern is typed.
 - In the rule editor, an action's menu and buttons now line up with the top of taller actions such as Rename and Run Script, instead of their middle.
+- In the rule editor, a Matching Files button at the top right shows how many files the rule matches and opens or closes the list. Beside the rule, the list can be made wider or narrower by dragging its edge.
+- The main window and the sidebar are a little less transparent.
 
 ## [1.2.2] - 2026-12-06
 
