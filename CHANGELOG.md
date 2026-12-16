@@ -3,7 +3,7 @@
 All notable changes to Forel are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-16
 
 ### Added
 - Reorder a rule's actions by dragging the handle at the left of each action in the rule editor, like rules and watched folders. Actions run from top to bottom.
