@@ -29,13 +29,20 @@ struct RuleEditorView: View {
     @State private var draggedActionId: String?
     @State private var actionInsertionIndex: Int?
     @EnvironmentObject private var model: AppModel
-    @State private var isWide = false
-    /// Shared with the card's own toggle: open until the user closes it,
-    /// then remembered.
+    @State private var editorWidth: CGFloat = 0
+    /// Open until the user closes it with the header button, then remembered.
     @AppStorage(RuleMatchPreviewCard.expandedKey) private var previewExpanded = true
+    /// Width of the matching files column, set by dragging its edge.
+    @AppStorage("ruleMatchPreviewWidth") private var previewWidth: Double = 300
+    @State private var dragStartWidth: Double?
+    @State private var matchSummary: RuleMatchSummary?
+    @State private var isScanningMatches = false
 
-    /// From this width, the matching files get their own column.
-    private nonisolated static let wideLayoutWidth: CGFloat = 1000
+    /// The conditions and actions keep at least this width beside the
+    /// matching files; below it the files go under them.
+    private static let sectionsMinWidth: CGFloat = 620
+    private static let previewWidthRange: ClosedRange<Double> = 260...520
+    private static let scanLimit = 5_000
     let onSave: (Rule) -> Void
     let onCancel: () -> Void
 
@@ -51,22 +58,25 @@ struct RuleEditorView: View {
                 title: rule.name.isEmpty ? L10n.string("new_rule") : L10n.string("rule_editor_edit_rule"),
                 subtitle: L10n.string("rule_editor_conditions_decide_which_files"),
                 systemImage: "slider.horizontal.3"
-            )
+            ) {
+                matchingFilesToggle
+            }
             if showValidationErrors, !validationMessages.isEmpty {
                 RuleValidationBanner(messages: validationMessages)
             }
 
-            HStack(alignment: .top, spacing: 18) {
+            HStack(alignment: .top, spacing: 0) {
                 ScrollView { sections }
                     .scrollIndicators(.never)
-                if isWide, previewExpanded {
-                    ScrollView { RuleMatchPreviewCard(rule: rule) }
+                if previewExpanded, sideBySide {
+                    columnResizeHandle
+                    ScrollView { previewCard(listMaxHeight: nil) }
                         .scrollIndicators(.never)
-                        .frame(width: 360)
+                        .frame(width: shownPreviewWidth)
                 }
             }
-            if !(isWide && previewExpanded) {
-                RuleMatchPreviewCard(rule: rule, listMaxHeight: 190)
+            if previewExpanded, !sideBySide {
+                previewCard(listMaxHeight: 190)
             }
 
             Divider().overlay(ForelTheme.divider)
@@ -107,7 +117,8 @@ struct RuleEditorView: View {
         }
         .padding(22)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onGeometryChange(for: Bool.self) { $0.size.width >= Self.wideLayoutWidth } action: { isWide = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { editorWidth = $0 }
+        .task(id: rule) { await refreshMatches() }
         .sheet(item: $upgradeContext) { context in ProUpgradeView(context: context) }
         // Lets the main window tell whether leaving would lose changes.
         .onAppear { model.editingDraft = rule }
@@ -245,6 +256,107 @@ struct RuleEditorView: View {
         )
     }
 
+    /// Room for the conditions and actions plus the files column, the
+    /// editor's 22 pt padding included.
+    private var sideBySide: Bool {
+        editorWidth - 44 >= Self.sectionsMinWidth + 18 + CGFloat(Self.previewWidthRange.lowerBound)
+    }
+
+    private var shownPreviewWidth: CGFloat {
+        let room = Double(editorWidth - 44 - Self.sectionsMinWidth - 18)
+        return CGFloat(min(previewWidth, max(Self.previewWidthRange.lowerBound, room)))
+    }
+
+    private func previewCard(listMaxHeight: CGFloat?) -> some View {
+        RuleMatchPreviewCard(
+            rule: rule, summary: matchSummary, isScanning: isScanningMatches,
+            needsPro: needsPro, listMaxHeight: listMaxHeight
+        )
+    }
+
+    /// Opens or closes the matching files, always at the same place, with
+    /// how many files the rule matches so the count shows even when closed.
+    private var matchingFilesToggle: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) { previewExpanded.toggle() }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "sidebar.right")
+                    .foregroundStyle(previewExpanded ? ForelTheme.accent : ForelTheme.secondaryText)
+                Text(L10n.string("rule_editor_matching_files"))
+                if isScanningMatches {
+                    ProgressView().controlSize(.mini)
+                } else if let count = matchCountText {
+                    Text(verbatim: count)
+                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(ForelTheme.accent)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(ForelTheme.accent.opacity(0.15)))
+                }
+            }
+        }
+        .buttonStyle(SecondaryButtonStyle())
+        .help(previewExpanded ? L10n.string("rule_editor_hide_the_matching_files") : L10n.string("rule_editor_show_files_rule_matches"))
+        .accessibilityValue(previewExpanded ? L10n.string("rule_editor_expanded") : L10n.string("rule_editor_collapsed"))
+    }
+
+    private var matchCountText: String? {
+        guard !needsPro, let matchSummary else { return nil }
+        let count = matchSummary.total.formatted()
+        return matchSummary.isComplete ? count : count + "+"
+    }
+
+    /// The column's left edge: drag it to make the files wider or narrower.
+    private var columnResizeHandle: some View {
+        Rectangle()
+            .fill(Color.clear)
+            .frame(width: 18)
+            .overlay(Rectangle().fill(ForelTheme.divider).frame(width: 1))
+            .contentShape(Rectangle())
+            .onHover { inside in
+                if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
+            }
+            .gesture(
+                DragGesture(minimumDistance: 1)
+                    .onChanged { value in
+                        let start = dragStartWidth ?? Double(shownPreviewWidth)
+                        dragStartWidth = start
+                        let wanted = start - Double(value.translation.width)
+                        previewWidth = min(max(wanted, Self.previewWidthRange.lowerBound), Self.previewWidthRange.upperBound)
+                    }
+                    .onEnded { _ in dragStartWidth = nil }
+            )
+    }
+
+    private var needsPro: Bool {
+        !model.isPro && FreePlan.requiredFeature(for: rule) != nil
+    }
+
+    private func refreshMatches() async {
+        // Wait for typing to pause before reading the folder again.
+        try? await Task.sleep(for: .milliseconds(450))
+        guard !Task.isCancelled, !needsPro,
+              let folder = model.folders.first(where: { $0.id == rule.folderId }) else { return }
+        let draft = rule
+        let isPro = model.isPro
+        let scanLimit = Self.scanLimit
+        isScanningMatches = true
+        defer { isScanningMatches = false }
+        let work = Task.detached(priority: .userInitiated) {
+            RuleEngine.previewMatches(of: draft, root: folder.path, isPro: isPro, scanLimit: scanLimit) {
+                Task.isCancelled
+            }
+        }
+        let computed = await withTaskCancellationHandler {
+            await work.value
+        } onCancel: {
+            work.cancel()
+        }
+        guard !Task.isCancelled else { return }
+        matchSummary = computed
+    }
+
     private var conditionIssues: [RuleValidator.Issue] {
         RuleValidator.validate(rule.conditions)
     }
@@ -318,52 +430,32 @@ private struct RuleValidationBanner: View {
 private struct RuleMatchPreviewCard: View {
     static let expandedKey = "ruleMatchPreviewExpanded"
 
-    @EnvironmentObject private var model: AppModel
     let rule: Rule
+    let summary: RuleMatchSummary?
+    let isScanning: Bool
+    let needsPro: Bool
     /// Caps the list's height (it scrolls past it) where the card sits under
     /// the editor; `nil` lets it grow, e.g. in its own column.
     var listMaxHeight: CGFloat? = nil
-    @AppStorage(expandedKey) private var isExpanded = true
-    @State private var summary: RuleMatchSummary?
-    @State private var isScanning = false
 
     private static let shownLimit = 8
-    private static let scanLimit = 5_000
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
-            if isExpanded {
-                if let listMaxHeight {
-                    ScrollView { card }
-                        .scrollIndicators(.automatic)
-                        .frame(maxHeight: listMaxHeight)
-                } else {
-                    card
-                }
+            if let listMaxHeight {
+                ScrollView { card }
+                    .scrollIndicators(.automatic)
+                    .frame(maxHeight: listMaxHeight)
+            } else {
+                card
             }
         }
-        .task(id: rule) { await refresh() }
     }
 
     private var header: some View {
         HStack(spacing: 8) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(ForelTheme.secondaryText)
-                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                    SectionLabel(title: L10n.string("rule_editor_matching_files"))
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help(isExpanded ? L10n.string("rule_editor_hide_the_matching_files") : L10n.string("rule_editor_show_files_rule_matches"))
-            .accessibilityLabel(L10n.string("rule_editor_matching_files"))
-            .accessibilityValue(isExpanded ? L10n.string("rule_editor_expanded") : L10n.string("rule_editor_collapsed"))
+            SectionLabel(title: L10n.string("rule_editor_matching_files"))
             if isScanning { ProgressView().controlSize(.small) }
             Spacer()
             if let summary, !needsPro {
@@ -481,33 +573,6 @@ private struct RuleMatchPreviewCard: View {
             : L10n.plural("rule_editor_first_items_checked", summary.checked)
     }
 
-    private var needsPro: Bool {
-        !model.isPro && FreePlan.requiredFeature(for: rule) != nil
-    }
-
-    private func refresh() async {
-        // Wait for typing to pause before reading the folder again.
-        try? await Task.sleep(for: .milliseconds(450))
-        guard !Task.isCancelled, !needsPro,
-              let folder = model.folders.first(where: { $0.id == rule.folderId }) else { return }
-        let draft = rule
-        let isPro = model.isPro
-        let scanLimit = Self.scanLimit
-        isScanning = true
-        defer { isScanning = false }
-        let work = Task.detached(priority: .userInitiated) {
-            RuleEngine.previewMatches(of: draft, root: folder.path, isPro: isPro, scanLimit: scanLimit) {
-                Task.isCancelled
-            }
-        }
-        let computed = await withTaskCancellationHandler {
-            await work.value
-        } onCancel: {
-            work.cancel()
-        }
-        guard !Task.isCancelled else { return }
-        summary = computed
-    }
 }
 
 private struct ScopeEditor: View {

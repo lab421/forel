@@ -111,7 +111,7 @@ struct SidebarView: View {
         }
         .padding(16)
         .frame(minWidth: 250)
-        .background(WindowBackdrop())
+        .background(WindowBackdrop(opacity: 0.4))
         // The content shares this backdrop, so the edge needs its own line,
         // up to the top of the window.
         .overlay(alignment: .trailing) {
