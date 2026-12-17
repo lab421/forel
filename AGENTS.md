@@ -107,7 +107,7 @@ tools/pr.sh "feat: Run rules on …" --body-file pr.md   # push, then open or up
 
 ## Localization
 
-Forel is written in English and translated into French, Spanish, German, Turkish, and Simplified Chinese. It follows the language set in macOS unless the user picks one in Settings > General > Language, which writes the same per-app preference as System Settings > General > Language & Region > Applications (`AppLanguage`). The languages offered come from the `.lproj` folders in `Localization/`, so a language added there appears automatically.
+Forel is written in English and translated into French, Spanish, German, Dutch, Turkish, and Simplified Chinese. It follows the language set in macOS unless the user picks one in Settings > General > Language, which writes the same per-app preference as System Settings > General > Language & Region > Applications (`AppLanguage`). The languages offered come from the `.lproj` folders in `Localization/`, so a language added there appears automatically.
 
 - Each language has one key/value file, `Localization/<language>.lproj/Localizable.strings`, grouped by screen with `//` comments. All the files have the same sections and keys in the same order; `en.lproj` is the reference.
   ```
