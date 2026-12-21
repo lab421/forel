@@ -243,7 +243,7 @@
 "rule_editor_unlock" = "Ontgrendel %@";
 "rule_editor_action_options" = "Actie-opties";
 "rule_editor_destination_folder" = "Bestemmingsmap";
-"rule_editor_add_kind_extension_year" = "Voeg {kind}, {extension}, {year}, {month}, {day}, {hour}, {minute} of {quarter} toe om in mappen te sorteren, bijvoorbeeld …/Gesorteerd/{kind}/{year}";
+"rule_editor_add_kind_extension_year" = "Voeg {folder} (de bewaakte map), {kind}, {extension}, {year}, {month}, {day}, {hour}, {minute} of {quarter} toe, bijvoorbeeld {folder}/Exports of …/Gesorteerd/{kind}/{year}";
 "rule_editor_tag" = "Tag";
 "rule_editor_state" = "Status";
 "rule_editor_unlocked" = "Ontgrendeld";
@@ -489,6 +489,7 @@
 "action_error_could_create_zip_archive" = "Kan ZIP-archief niet aanmaken. De bron is bewaard. %@";
 "action_error_zip_created_but_source" = "ZIP aangemaakt op %@, maar de bron kan niet worden verwijderd: %@";
 "action_error_archive_destination_must_absolute" = "De archiefbestemming moet een absoluut mappad zijn of met ~/ beginnen.";
+"action_error_folder_token_needs_watched_folder" = "{folder} werkt alleen in de regels van een bewaakte map.";
 "action_error_choose_archive_destination_outside" = "Kies een archiefbestemming buiten de bronmap. Een ZIP daarbinnen zou zichzelf bevatten en kan samen met de bron worden verwijderd.";
 "action_error_archive_name_must_filename" = "De naam van het archief moet een bestandsnaam zijn, zonder '/' of nultekens, en mag niet op een punt of spatie eindigen.";
 "action_error_archive_name_too_long" = "De naam van het archief is te lang (maximaal 255 bytes inclusief .zip).";

@@ -207,10 +207,10 @@ public enum ActionExecutor {
     public static func execute(_ action: Action, path: String, root: String? = nil) throws -> Applied {
         switch action.kind {
         case .moveToFolder:
-            let destDir = try expandedDestination(stringParam(action, ActionParam.destination, "MoveToFolder"), fileAtPath: path)
+            let destDir = try resolvedDestination(stringParam(action, ActionParam.destination, "MoveToFolder"), fileAtPath: path, root: root)
             return try moveIntoDir(path: path, destDir: destDir, resolution: conflictResolution(action))
         case .copyToFolder:
-            return try copyToFolder(action, path: path)
+            return try copyToFolder(action, path: path, root: root)
         case .syncFolders:
             return try syncFolders(action, path: path, root: root)
         case .rename:
@@ -312,21 +312,41 @@ public enum ActionExecutor {
     /// app's language.
     static let noExtensionFolderName = "No Extension"
 
+    /// The token for the watched folder the file is in, so a rule copied to
+    /// another folder files into that folder's own subfolders
+    /// (`{folder}/Exports`).
+    static let folderToken = "{folder}"
+
     /// Resolves the tokens a destination template may contain:
+    /// - `{folder}`, the watched folder `root` (left as-is without one);
     /// - the date and kind tokens of `substituteFileTokens`;
     /// - `{extension}`, lowercased so `.JPG` and `.jpg` share a folder, or
     ///   "No Extension".
     /// Unknown `{...}` sequences are left as-is. A typed `~` is expanded to
     /// the home folder.
-    private static func expandedDestination(_ rawTemplate: String, fileAtPath: String) -> String {
-        let template = (rawTemplate as NSString).expandingTildeInPath
+    private static func expandedDestination(_ rawTemplate: String, fileAtPath: String, root: String? = nil) -> String {
+        var template = (rawTemplate as NSString).expandingTildeInPath
         guard template.contains("{") else { return template }
+        if let root, template.contains(folderToken) {
+            template = template.replacingOccurrences(of: folderToken, with: root)
+        }
         var result = substituteFileTokens(template, fileAtPath: fileAtPath)
         if result.contains("{extension}") {
             let ext = (fileAtPath as NSString).pathExtension.lowercased()
             result = result.replacingOccurrences(of: "{extension}", with: ext.isEmpty ? noExtensionFolderName : ext)
         }
         return result
+    }
+
+    /// `expandedDestination` for an action about to run: `{folder}` must have
+    /// a watched folder, or the file would go to a folder literally named
+    /// "{folder}" somewhere unexpected.
+    private static func resolvedDestination(_ rawTemplate: String, fileAtPath: String, root: String?) throws -> String {
+        let destination = expandedDestination(rawTemplate, fileAtPath: fileAtPath, root: root)
+        guard !destination.contains(folderToken) else {
+            throw ActionError(L10n.string("action_error_folder_token_needs_watched_folder"))
+        }
+        return destination
     }
 
     /// Resolves the tokens destination folders and rename patterns share:
@@ -387,8 +407,8 @@ public enum ActionExecutor {
         L10n.string("action_plan_isnt_connected_connect_disk", volume)
     }
 
-    private static func copyToFolder(_ action: Action, path: String) throws -> Applied {
-        let destDir = try expandedDestination(stringParam(action, ActionParam.destination, "CopyToFolder"), fileAtPath: path)
+    private static func copyToFolder(_ action: Action, path: String, root: String?) throws -> Applied {
+        let destDir = try resolvedDestination(stringParam(action, ActionParam.destination, "CopyToFolder"), fileAtPath: path, root: root)
         return try explainingDisconnectedVolume(destDir) {
             try FileManager.default.createDirectory(atPath: destDir, withIntermediateDirectories: true)
             let fileName = (path as NSString).lastPathComponent
@@ -1251,7 +1271,7 @@ public enum ActionExecutor {
 
         switch action.kind {
         case .moveToFolder:
-            let destDir = expandedDestination(action.params[ActionParam.destination]?.stringValue ?? "", fileAtPath: path)
+            let destDir = expandedDestination(action.params[ActionParam.destination]?.stringValue ?? "", fileAtPath: path, root: root)
 
             // A file already directly in its destination folder is a no-op,
             // never a rename-to-avoid-itself collision — and since nothing
@@ -1305,7 +1325,7 @@ public enum ActionExecutor {
                 warning: destinationWarning(destDir)
             )
         case .copyToFolder:
-            let destDir = expandedDestination(action.params[ActionParam.destination]?.stringValue ?? "", fileAtPath: path)
+            let destDir = expandedDestination(action.params[ActionParam.destination]?.stringValue ?? "", fileAtPath: path, root: root)
             let naiveTarget = (destDir as NSString).appendingPathComponent(fileName)
             let resolution = conflictResolution(action)
             let conflicts = FileManager.default.fileExists(atPath: naiveTarget)

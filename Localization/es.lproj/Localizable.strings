@@ -243,7 +243,7 @@
 "rule_editor_unlock" = "Desbloquear: %@";
 "rule_editor_action_options" = "Opciones de la acción";
 "rule_editor_destination_folder" = "Carpeta de destino";
-"rule_editor_add_kind_extension_year" = "Añade {kind}, {extension}, {year}, {month}, {day}, {hour}, {minute} o {quarter} para ordenar en carpetas, p. ej. …/Ordenados/{kind}/{year}";
+"rule_editor_add_kind_extension_year" = "Añade {folder} (la carpeta vigilada), {kind}, {extension}, {year}, {month}, {day}, {hour}, {minute} o {quarter}, p. ej. {folder}/Exports o …/Ordenados/{kind}/{year}";
 "rule_editor_tag" = "Etiqueta";
 "rule_editor_state" = "Estado";
 "rule_editor_unlocked" = "Desbloqueado";
@@ -489,6 +489,7 @@
 "action_error_could_create_zip_archive" = "No se pudo crear el archivo ZIP. Se ha conservado el origen. %@";
 "action_error_zip_created_but_source" = "ZIP creado en %@, pero no se pudo eliminar el origen: %@";
 "action_error_archive_destination_must_absolute" = "El destino del archivo comprimido debe ser una ruta de carpeta absoluta o empezar por ~/.";
+"action_error_folder_token_needs_watched_folder" = "{folder} solo funciona en las reglas de una carpeta vigilada.";
 "action_error_choose_archive_destination_outside" = "Elige un destino fuera de la carpeta de origen. Un ZIP dentro de ella se incluiría a sí mismo y podría eliminarse con el origen.";
 "action_error_archive_name_must_filename" = "El nombre del archivo comprimido debe ser un nombre de archivo, sin «/» ni caracteres nulos, y no puede terminar en punto ni en espacio.";
 "action_error_archive_name_too_long" = "El nombre del archivo comprimido es demasiado largo (máximo 255 bytes, incluido .zip).";

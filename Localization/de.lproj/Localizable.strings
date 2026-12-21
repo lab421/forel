@@ -243,7 +243,7 @@
 "rule_editor_unlock" = "%@ freischalten";
 "rule_editor_action_options" = "Aktionsoptionen";
 "rule_editor_destination_folder" = "Zielordner";
-"rule_editor_add_kind_extension_year" = "Füge {kind}, {extension}, {year}, {month}, {day}, {hour}, {minute} oder {quarter} hinzu, um in Ordner zu sortieren, z. B. …/Sortiert/{kind}/{year}";
+"rule_editor_add_kind_extension_year" = "Füge {folder} (den überwachten Ordner), {kind}, {extension}, {year}, {month}, {day}, {hour}, {minute} oder {quarter} hinzu, z. B. {folder}/Exports oder …/Sortiert/{kind}/{year}";
 "rule_editor_tag" = "Tag";
 "rule_editor_state" = "Status";
 "rule_editor_unlocked" = "Nicht geschützt";
@@ -489,6 +489,7 @@
 "action_error_could_create_zip_archive" = "Das ZIP-Archiv konnte nicht erstellt werden. Die Quelle wurde behalten. %@";
 "action_error_zip_created_but_source" = "ZIP unter %@ erstellt, aber die Quelle konnte nicht gelöscht werden: %@";
 "action_error_archive_destination_must_absolute" = "Das Archivziel muss ein absoluter Ordnerpfad sein oder mit ~/ beginnen.";
+"action_error_folder_token_needs_watched_folder" = "{folder} funktioniert nur in den Regeln eines überwachten Ordners.";
 "action_error_choose_archive_destination_outside" = "Wähle ein Archivziel außerhalb des Quellordners. Ein ZIP darin würde sich selbst enthalten und könnte mit der Quelle gelöscht werden.";
 "action_error_archive_name_must_filename" = "Der Archivname muss ein Dateiname ohne „/“ oder Nullzeichen sein und darf nicht mit einem Punkt oder Leerzeichen enden.";
 "action_error_archive_name_too_long" = "Der Archivname ist zu lang (maximal 255 Byte einschließlich .zip).";

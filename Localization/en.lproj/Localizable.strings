@@ -243,7 +243,7 @@
 "rule_editor_unlock" = "Unlock %@";
 "rule_editor_action_options" = "Action options";
 "rule_editor_destination_folder" = "Destination folder";
-"rule_editor_add_kind_extension_year" = "Add {kind}, {extension}, {year}, {month}, {day}, {hour}, {minute}, or {quarter} to sort into folders, e.g. …/Sorted/{kind}/{year}";
+"rule_editor_add_kind_extension_year" = "Add {folder} (the watched folder), {kind}, {extension}, {year}, {month}, {day}, {hour}, {minute}, or {quarter}, e.g. {folder}/Exports or …/Sorted/{kind}/{year}";
 "rule_editor_tag" = "Tag";
 "rule_editor_state" = "State";
 "rule_editor_unlocked" = "Unlocked";
@@ -489,6 +489,7 @@
 "action_error_could_create_zip_archive" = "Could not create ZIP archive. The source was kept. %@";
 "action_error_zip_created_but_source" = "ZIP created at %@, but the source could not be deleted: %@";
 "action_error_archive_destination_must_absolute" = "Archive destination must be an absolute folder path or start with ~/.";
+"action_error_folder_token_needs_watched_folder" = "{folder} only works in a watched folder's rules.";
 "action_error_choose_archive_destination_outside" = "Choose an archive destination outside the source folder. A ZIP inside it would include itself and could be deleted with the source.";
 "action_error_archive_name_must_filename" = "Archive name must be a filename, without '/' or null characters, and cannot end with a dot or space.";
 "action_error_archive_name_too_long" = "Archive name is too long (maximum 255 bytes including .zip).";

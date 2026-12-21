@@ -243,7 +243,7 @@
 "rule_editor_unlock" = "Kilidi Aç: %@";
 "rule_editor_action_options" = "Eylem seçenekleri";
 "rule_editor_destination_folder" = "Hedef klasör";
-"rule_editor_add_kind_extension_year" = "Klasörlere ayırmak için {kind}, {extension}, {year}, {month}, {day}, {hour}, {minute} veya {quarter} ekleyin; örn. …/Sorted/{kind}/{year}";
+"rule_editor_add_kind_extension_year" = "{folder} (izlenen klasör), {kind}, {extension}, {year}, {month}, {day}, {hour}, {minute} veya {quarter} ekleyin; örn. {folder}/Exports veya …/Sorted/{kind}/{year}";
 "rule_editor_tag" = "Etiket";
 "rule_editor_state" = "Durum";
 "rule_editor_unlocked" = "Kilidi açık";
@@ -489,6 +489,7 @@
 "action_error_could_create_zip_archive" = "ZIP arşivi oluşturulamadı. Kaynak korundu. %@";
 "action_error_zip_created_but_source" = "ZIP şurada oluşturuldu: %@, ancak kaynak silinemedi: %@";
 "action_error_archive_destination_must_absolute" = "Arşiv hedefi mutlak bir klasör yolu olmalı veya ~/ ile başlamalı.";
+"action_error_folder_token_needs_watched_folder" = "{folder} yalnızca izlenen bir klasörün kurallarında çalışır.";
 "action_error_choose_archive_destination_outside" = "Kaynak klasörün dışında bir arşiv hedefi seçin. Klasörün içindeki bir ZIP kendisini de içerir ve kaynakla birlikte silinebilir.";
 "action_error_archive_name_must_filename" = "Arşiv adı '/' veya boş (null) karakter içermeyen bir dosya adı olmalı; nokta veya boşlukla bitemez.";
 "action_error_archive_name_too_long" = "Arşiv adı çok uzun (.zip dahil en fazla 255 bayt).";

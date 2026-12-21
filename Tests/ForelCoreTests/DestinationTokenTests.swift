@@ -107,4 +107,93 @@ import Testing
             #expect(FileManager.default.fileExists(atPath: path) == (kind == .copyToFolder))
         }
     }
+
+    // MARK: - {folder}
+
+    private func exportRule(_ kind: ActionKind, folderId: String) -> Rule {
+        var rule = makeRule(folderId: folderId, name: "Exports", recursionDepth: 1)
+        rule.conditions = [makeCondition(.extension_, .is, "pdf", ruleId: rule.id)]
+        rule.actions = [makeAction(kind, .object([ActionParam.destination: .string("{folder}/Exports")]), ruleId: rule.id)]
+        return rule
+    }
+
+    /// `{folder}` is the watched folder, even for a file in one of its
+    /// subfolders, on every execution path.
+    @Test(arguments: ["preview", "manual", "watcher"], [ActionKind.moveToFolder, .copyToFolder])
+    func folderIsTheWatchedFolderOnEveryExecutionPath(execution: String, kind: ActionKind) throws {
+        let dir = TempDir()
+        let project = dir.dir("Project")
+        _ = dir.dir("Project/Working")
+        let top = dir.file("Project/cover.pdf", contents: "cover")
+        let nested = dir.file("Project/Working/draft.pdf", contents: "draft")
+        let folder = WatchedFolder(path: project)
+        let rule = exportRule(kind, folderId: folder.id)
+        let db = try Database(path: dir.path + "/rules.db")
+        try db.insertFolder(folder)
+        try db.insertRule(rule)
+        let rules = try db.executionRules(folderID: folder.id, isPro: false)
+        let exports = project + "/Exports"
+
+        switch execution {
+        case "preview":
+            let targets = [top, nested].compactMap {
+                RuleEngine.previewFile(path: $0, depth: RuleEngine.pathDepth(root: project, path: $0)!, rules: rules, root: project, isPro: false)?
+                    .rules[0].actions[0].targetPath
+            }
+            #expect(targets == [exports + "/cover.pdf", exports + "/draft.pdf"])
+            #expect(!FileManager.default.fileExists(atPath: exports))
+        case "manual":
+            for path in [top, nested] {
+                _ = RuleEngine.run(path: path, depth: RuleEngine.pathDepth(root: project, path: path)!, rules: rules,
+                                   batchId: "folder", root: project, isPro: false)
+            }
+            #expect(try FileManager.default.contentsOfDirectory(atPath: exports).sorted() == ["cover.pdf", "draft.pdf"])
+        default:
+            let coordinator = WatcherCoordinator(db: db, settleInterval: 0.01)
+            coordinator.enqueue(event: .pathArrived(top))
+            coordinator.enqueue(event: .pathArrived(nested))
+            coordinator.waitForPendingEvents()
+            #expect(try db.listHistory().map(\.status) == [.applied, .applied])
+            #expect(try FileManager.default.contentsOfDirectory(atPath: exports).sorted() == ["cover.pdf", "draft.pdf"])
+        }
+    }
+
+    /// The point of `{folder}`: the same rule in two project folders files
+    /// into each project's own Exports folder.
+    @Test func aCopiedRuleFilesIntoItsOwnFolder() throws {
+        let dir = TempDir()
+        let first = dir.dir("Project A")
+        let second = dir.dir("Project B")
+        let a = dir.file("Project A/a.pdf", contents: "a")
+        let b = dir.file("Project B/b.pdf", contents: "b")
+        let rule = exportRule(.moveToFolder, folderId: "any")
+
+        _ = RuleEngine.run(path: a, depth: 0, rules: [rule], batchId: "a", root: first)
+        _ = RuleEngine.run(path: b, depth: 0, rules: [rule], batchId: "b", root: second)
+
+        #expect(FileManager.default.fileExists(atPath: first + "/Exports/a.pdf"))
+        #expect(FileManager.default.fileExists(atPath: second + "/Exports/b.pdf"))
+    }
+
+    /// Without a watched folder, `{folder}` can't be resolved: the action
+    /// fails instead of creating a folder literally named "{folder}".
+    @Test(arguments: [ActionKind.moveToFolder, .copyToFolder])
+    func folderWithoutAWatchedFolderFailsAndCreatesNothing(kind: ActionKind) throws {
+        let dir = TempDir()
+        let path = dir.file("report.pdf", contents: "x")
+        let action = makeAction(kind, .object([ActionParam.destination: .string("{folder}/Exports")]))
+
+        #expect(throws: ActionError.self) { try ActionExecutor.execute(action, path: path) }
+        #expect(FileManager.default.fileExists(atPath: path))
+        #expect(!FileManager.default.fileExists(atPath: FileManager.default.currentDirectoryPath + "/{folder}"))
+    }
+
+    @Test func folderSitsBesideTheOtherTokens() throws {
+        let dir = TempDir()
+        let path = dir.file("Invoice.PDF", contents: "x")
+        try setCreationDate(path, hour: 8, minute: 30)
+        let action = makeAction(.moveToFolder, .object([ActionParam.destination: .string("{folder}/Sorted/{kind}/{year}")]))
+
+        #expect(try ActionExecutor.plan(action, path: path, root: dir.path).targetPath == dir.path + "/Sorted/PDF/2026/Invoice.PDF")
+    }
 }
