@@ -6,7 +6,7 @@ All notable changes to Forel are documented here. Format loosely follows
 ## [Unreleased]
 
 ### Added
-- Forel is now available in Dutch.
+- Forel is now available in Dutch. It follows the language of macOS, or choose Nederlands in Settings > General > Language.
 
 ## [1.3.0] - 2026-12-16
 
