@@ -194,6 +194,41 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: file))
     }
 
+    @Test func atTheFreePlanLimitTheFileIsNotQueuedForAFullRunLater() throws {
+        let dir = TempDir()
+        let input = dir.dir("Input")
+        let copies = dir.dir("Copies")
+        let old = dir.dir("Old")
+        let folder = WatchedFolder(path: input)
+        var copy = makeRule(folderId: folder.id, name: "Copy text files")
+        copy.conditions = [makeCondition(.extension_, .is, "txt", ruleId: copy.id)]
+        copy.actions = [makeAction(.copyToFolder, .object([ActionParam.destination: .string(copies)]), ruleId: copy.id)]
+        var move = makeRule(folderId: folder.id, name: "Old files")
+        move.conditions = [makeCondition(.dateModified, .olderThan, "5 minutes", ruleId: move.id)]
+        move.actions = [makeAction(.moveToFolder, .object([ActionParam.destination: .string(old)]), ruleId: move.id)]
+        let db = try Database(path: dir.path + "/rules.db")
+        try db.insertFolder(folder)
+        try db.insertRule(copy)
+        try db.insertRule(move)
+        let suite = "forel.tests.recheck.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let now = Date()
+        defaults.set(FreePlan.monthlyFileLimit, forKey: "free.monthlyFileUsage.\(MonthlyFileUsage(at: now).month)")
+        let usage = MonthlyFileUsageStore(preferences: defaults)
+        let coordinator = WatcherCoordinator(db: db, monthlyUsage: usage, settleInterval: 0.01, now: { now })
+        coordinator.add(input)
+        let file = dir.file("Input/report.txt", contents: "x")
+        Self.setModified(file, minutesAgo: 10)
+
+        coordinator.recheckRelativeDates(spans: [input: now.addingTimeInterval(-30 * 60)], until: now)
+        coordinator.waitForPendingEvents()
+
+        #expect(FileManager.default.fileExists(atPath: file))
+        // A queued file would get all its rules, the copy included, next month.
+        #expect(usage.quotaPendingFiles().isEmpty)
+    }
+
     // MARK: - Checkpoints
 
     @Test func aFolderSeenForTheFirstTimeStartsNow() {

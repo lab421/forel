@@ -459,7 +459,11 @@ public final class WatcherCoordinator: @unchecked Sendable {
                 RelativeDateRecheck.becameDue($0, path: path, depth: entry.depth, since: since, until: until, allowOCR: isPro)
             }
             guard !due.isEmpty else { return }
-            runAndRecord(path: path, depth: entry.depth, rules: due, watchedRoot: folder.path, isPro: isPro)
+            // Once the Free plan's monthly limit is reached, the file isn't
+            // queued: its retry would run all its rules again, as for a file
+            // that just arrived, and repeat the others (a second copy…).
+            runAndRecord(path: path, depth: entry.depth, rules: due, watchedRoot: folder.path, isPro: isPro,
+                         retriesAtMonthlyLimit: false)
         }
     }
 
@@ -532,16 +536,21 @@ public final class WatcherCoordinator: @unchecked Sendable {
         runAndRecord(path: path, depth: depth, rules: rules, watchedRoot: watchedRoot, isPro: isPro, syncOnly: syncOnly)
     }
 
-    private func runAndRecord(path: String, depth: Int, rules: [Rule], watchedRoot: String, isPro: Bool, syncOnly: Bool = false) {
+    /// `retriesAtMonthlyLimit` queues the file for when the Free plan's
+    /// monthly limit resets.
+    private func runAndRecord(path: String, depth: Int, rules: [Rule], watchedRoot: String, isPro: Bool, syncOnly: Bool = false,
+                              retriesAtMonthlyLimit: Bool = true) {
         do {
             let result = try monthlyUsage.runWithFreePlan(path: path, depth: depth, rules: rules,
                                                batchId: UUID().uuidString, root: watchedRoot, isPro: isPro, at: now())
             monthlyUsage.removeQuotaPendingFile(path)
             record(matched: result.matched, history: result.history, path: path, rules: rules, syncOnly: syncOnly)
         } catch FreePlanError.monthlyFileLimit {
-            monthlyUsage.queueQuotaPendingFile(path)
+            if retriesAtMonthlyLimit {
+                monthlyUsage.queueQuotaPendingFile(path)
+                scheduleQuotaRetry()
+            }
             onMonthlyQuotaReached?()
-            scheduleQuotaRetry()
         } catch {
             onProcessingError?(error.localizedDescription)
         }
