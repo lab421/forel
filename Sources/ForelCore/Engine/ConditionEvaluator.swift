@@ -260,15 +260,31 @@ public enum ConditionEvaluator {
         return n
     }
 
+    /// The file date a date condition reads, or nil when the condition isn't
+    /// about a date or the file doesn't have one (never opened, for example).
+    static func fileDate(_ kind: ConditionKind, path: String) -> Date? {
+        switch kind {
+        case .createdAt:
+            return (try? FileManager.default.attributesOfItem(atPath: path))?[.creationDate] as? Date
+        case .dateModified:
+            return (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date
+        case .dateAdded:
+            return dateAdded(path: path)
+        case .dateLastOpened:
+            return LastOpenedDate.read(path)
+        default:
+            return nil
+        }
+    }
+
     /// Parses a relative duration ("5 minutes", "2 hours", "30 days", "2 weeks", "6 months", "1 years")
     /// into the cutoff instant `now - duration`. Months/years use calendar arithmetic.
-    private static func cutoffDate(_ value: String) -> Date? {
+    static func cutoffDate(_ value: String, now: Date = Date()) -> Date? {
         let s = value.trimmingCharacters(in: .whitespaces)
         guard let splitIndex = s.firstIndex(where: { !$0.isNumber }),
               let n = relativeDurationCount(s) else { return nil }
         let unitPart = String(s[splitIndex...]).trimmingCharacters(in: .whitespaces).lowercased()
 
-        let now = Date()
         var component: Calendar.Component
         switch unitPart {
         case "minute", "minutes": component = .minute

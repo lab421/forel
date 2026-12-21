@@ -131,6 +131,13 @@ final class AppModel: ObservableObject {
     private var pendingCatchUpSince: Date?
     private var lastSeenTimer: Timer?
     private static let lastSeenKey = "last_seen_at"
+    /// When each watched folder's relative dates ("not in the last 30
+    /// days") were last checked again; see `recheckRelativeDates`.
+    private var relativeDateCheckpoints = RelativeDateCheckpoints()
+    private static let relativeDatesCheckedKey = "relative_dates_checked_at"
+    private let relativeDateRecheckInterval: TimeInterval = 30 * 60
+    private var relativeDateTimer: AnyCancellable?
+    private var wakeObserver: NSObjectProtocol?
 
     init() throws {
         let appSupportRoot = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -192,6 +199,9 @@ final class AppModel: ObservableObject {
 
         pendingCatchUpSince = db.withLock { db in (try? db.getSetting(Self.lastSeenKey)).flatMap { Double($0) } }
             .map(Date.init(timeIntervalSince1970:))
+        relativeDateCheckpoints = RelativeDateCheckpoints(
+            encoded: db.withLock { db in (try? db.getSetting(Self.relativeDatesCheckedKey)) ?? nil }
+        )
         coordinator.setProAccess(isPro)
         reloadFolders()
         startHistoryCleanupTimer()
@@ -490,7 +500,8 @@ final class AppModel: ObservableObject {
     /// runs, so a crash before this point can't skip those files.
     private func catchUpAfterDowntime() {
         guard lastSeenTimer == nil else { return }
-        if let since = pendingCatchUpSince, isWatchingAllowed, !registeredWatchPaths.isEmpty {
+        let since = pendingCatchUpSince
+        if let since, isWatchingAllowed, !registeredWatchPaths.isEmpty {
             coordinator.catchUp(watchedFolders: Array(registeredWatchPaths), arrivedAfter: since)
         }
         pendingCatchUpSince = nil
@@ -498,6 +509,44 @@ final class AppModel: ObservableObject {
         lastSeenTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.recordLastSeen() }
         }
+        // Files that became due while Forel wasn't running, except those
+        // that arrived meanwhile: the catch-up just ran all their rules.
+        recheckRelativeDates(arrivedAfter: since)
+        startRelativeDateRechecks()
+    }
+
+    /// Every half hour, and when the Mac wakes, runs the rules that time
+    /// made match: "Date added is not in the last 30 days" starts matching
+    /// a file with nothing happening to it, so no event would run it.
+    private func startRelativeDateRechecks() {
+        relativeDateTimer = Timer.publish(every: relativeDateRecheckInterval, tolerance: 120, on: .main, in: .common)
+            .autoconnect()
+            .sink { [weak self] _ in self?.recheckRelativeDates() }
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            // Give disks and shares a moment to come back.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+                MainActor.assumeIsolated { self?.recheckRelativeDates() }
+            }
+        }
+    }
+
+    private func recheckRelativeDates(arrivedAfter: Date? = nil) {
+        let now = Date()
+        let spans = relativeDateCheckpoints.advance(roots: registeredWatchPaths, to: now) {
+            FileManager.default.fileExists(atPath: $0)
+        }
+        saveRelativeDateCheckpoints()
+        guard !spans.isEmpty else { return }
+        coordinator.recheckRelativeDates(spans: spans, until: now, arrivedAfter: arrivedAfter)
+    }
+
+    private func saveRelativeDateCheckpoints() {
+        let encoded = relativeDateCheckpoints.encoded
+        db.withLock { db in try? db.setSetting(Self.relativeDatesCheckedKey, encoded) }
     }
 
     /// Notes that Forel is running, paused or not: files that arrive while
@@ -515,6 +564,14 @@ final class AppModel: ObservableObject {
         for path in registeredWatchPaths.subtracting(paths) { coordinator.remove(path) }
         for path in paths.subtracting(registeredWatchPaths) { coordinator.add(path) }
         registeredWatchPaths = paths
+        // A folder that stops being watched (paused, disabled, removed)
+        // starts over when it's watched again: what time made due meanwhile
+        // stays put, like files that arrive while watching is paused. Not
+        // before the first check at launch, while the license isn't known
+        // yet and Pro folders may look unwatched.
+        if relativeDateTimer != nil, relativeDateCheckpoints.forgetAll(except: paths) {
+            saveRelativeDateCheckpoints()
+        }
     }
 
     func addFolder(path: String) {

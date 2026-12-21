@@ -418,6 +418,55 @@ public final class WatcherCoordinator: @unchecked Sendable {
         }
     }
 
+    /// Time passing doesn't change a file, so no event tells the watcher that
+    /// "Date added is not in the last 30 days" now matches it. For each
+    /// watched folder in `spans`, runs on its files the rules that started
+    /// matching that way between the folder's date and `until`, and only
+    /// those: the others already ran when the file arrived. Files added after
+    /// `arrivedAfter` are left to the catch-up at launch, and files still
+    /// being written to the watcher, which evaluates them once they settle.
+    public func recheckRelativeDates(spans: [String: Date], until: Date, arrivedAfter: Date? = nil) {
+        processingQueue.async { [weak self] in
+            for (root, since) in spans.sorted(by: { $0.key < $1.key }) {
+                self?.recheckRelativeDates(root: root, since: since, until: until, arrivedAfter: arrivedAfter)
+            }
+        }
+    }
+
+    private func recheckRelativeDates(root: String, since: Date, until: Date, arrivedAfter: Date?) {
+        guard watchedRoots.contains(root), isRealDirectory(root) else { return }
+        guard let (folder, rules, isPro) = db.withLock({ db -> (WatchedFolder, [Rule], Bool)? in
+            guard let folder = try? db.folderForPath(root), folder.path == root else { return nil }
+            let rules = ((try? db.executionRules(folderID: folder.id, isPro: self.isPro)) ?? [])
+                .filter(RelativeDateRecheck.waitsForTime)
+            guard !rules.isEmpty else { return nil }
+            return (folder, rules, self.isPro)
+        }) else { return }
+
+        beginProcessing(root: folder.path)
+        defer { endProcessing(root: folder.path) }
+
+        // A watched folder inside this one has its own rules for its files.
+        let nestedRoots = watchedRoots.filter { $0 != root && Self.isPath($0, under: root) }
+        RuleEngine.forEachEntry(root: root, maxDepth: RuleEngine.maxRuleDepth(rules)) { entry in
+            let path = entry.path
+            guard settling[path] == nil,
+                  !nestedRoots.contains(where: { Self.isPath(path, under: $0) }),
+                  FileManager.default.fileExists(atPath: path)
+            else { return }
+            if let arrivedAfter, Self.arrived(path, after: arrivedAfter) { return }
+            let due = rules.filter {
+                RelativeDateRecheck.becameDue($0, path: path, depth: entry.depth, since: since, until: until, allowOCR: isPro)
+            }
+            guard !due.isEmpty else { return }
+            // Once the Free plan's monthly limit is reached, the file isn't
+            // queued: its retry would run all its rules again, as for a file
+            // that just arrived, and repeat the others (a second copy…).
+            runAndRecord(path: path, depth: entry.depth, rules: due, watchedRoot: folder.path, isPro: isPro,
+                         retriesAtMonthlyLimit: false)
+        }
+    }
+
     /// When `path` was added to its folder, or else created: the volume may
     /// not record the date added.
     static func arrived(_ path: String, after since: Date) -> Bool {
@@ -487,16 +536,21 @@ public final class WatcherCoordinator: @unchecked Sendable {
         runAndRecord(path: path, depth: depth, rules: rules, watchedRoot: watchedRoot, isPro: isPro, syncOnly: syncOnly)
     }
 
-    private func runAndRecord(path: String, depth: Int, rules: [Rule], watchedRoot: String, isPro: Bool, syncOnly: Bool = false) {
+    /// `retriesAtMonthlyLimit` queues the file for when the Free plan's
+    /// monthly limit resets.
+    private func runAndRecord(path: String, depth: Int, rules: [Rule], watchedRoot: String, isPro: Bool, syncOnly: Bool = false,
+                              retriesAtMonthlyLimit: Bool = true) {
         do {
             let result = try monthlyUsage.runWithFreePlan(path: path, depth: depth, rules: rules,
                                                batchId: UUID().uuidString, root: watchedRoot, isPro: isPro, at: now())
             monthlyUsage.removeQuotaPendingFile(path)
             record(matched: result.matched, history: result.history, path: path, rules: rules, syncOnly: syncOnly)
         } catch FreePlanError.monthlyFileLimit {
-            monthlyUsage.queueQuotaPendingFile(path)
+            if retriesAtMonthlyLimit {
+                monthlyUsage.queueQuotaPendingFile(path)
+                scheduleQuotaRetry()
+            }
             onMonthlyQuotaReached?()
-            scheduleQuotaRetry()
         } catch {
             onProcessingError?(error.localizedDescription)
         }
