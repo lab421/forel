@@ -243,7 +243,7 @@
 "rule_editor_unlock" = "解锁 %@";
 "rule_editor_action_options" = "操作选项";
 "rule_editor_destination_folder" = "目标文件夹";
-"rule_editor_add_kind_extension_year" = "可添加 {kind}、{extension}、{year}、{month}、{day}、{hour}、{minute} 或 {quarter}，按分类建立文件夹，例如 …/已整理/{kind}/{year}";
+"rule_editor_add_kind_extension_year" = "可添加 {folder}（受监视的文件夹）、{kind}、{extension}、{year}、{month}、{day}、{hour}、{minute} 或 {quarter}，例如 {folder}/Exports 或 …/已整理/{kind}/{year}";
 "rule_editor_tag" = "标签";
 "rule_editor_state" = "状态";
 "rule_editor_unlocked" = "未锁定";
@@ -489,6 +489,7 @@
 "action_error_could_create_zip_archive" = "无法创建 ZIP 压缩包。源文件已保留。%@";
 "action_error_zip_created_but_source" = "已在 %@ 创建 ZIP，但无法删除源文件：%@";
 "action_error_archive_destination_must_absolute" = "压缩包的目标位置必须为绝对文件夹路径，或以 ~/ 开头。";
+"action_error_folder_token_needs_watched_folder" = "{folder} 仅适用于受监视文件夹的规则。";
 "action_error_choose_archive_destination_outside" = "请选择源文件夹之外的压缩包目标位置。位于其中的 ZIP 会包含自身，并可能随源文件一起被删除。";
 "action_error_archive_name_must_filename" = "压缩包名称必须是文件名，不能包含“/”或空字符，且不能以点号或空格结尾。";
 "action_error_archive_name_too_long" = "压缩包名称过长（含 .zip 最多 255 字节）。";

@@ -129,7 +129,7 @@ public enum UndoChecker {
     private static func ruleThatWouldReprocess(_ entry: HistoryEntry, activeRules: [Rule], watchedRoot: String?, isPro: Bool) -> String? {
         guard let watchedRoot, !activeRules.isEmpty else { return nil }
         guard let depth = RuleEngine.pathDepth(root: watchedRoot, path: entry.originalPath) else { return nil }
-        guard let preview = RuleEngine.previewFile(path: entry.originalPath, depth: depth, rules: activeRules, isPro: isPro) else { return nil }
+        guard let preview = RuleEngine.previewFile(path: entry.originalPath, depth: depth, rules: activeRules, root: watchedRoot, isPro: isPro) else { return nil }
         return preview.rules.first { $0.actions.contains { $0.status == .wouldRun } }?.ruleName
     }
 }

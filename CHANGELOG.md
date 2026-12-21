@@ -7,6 +7,7 @@ All notable changes to Forel are documented here. Format loosely follows
 
 ### Added
 - Forel is now available in Dutch. It follows the language of macOS, or choose Nederlands in Settings > General > Language.
+- Move and Copy destinations accept {folder}, the watched folder, e.g. {folder}/Exports. A rule copied to another watched folder then files into that folder's own Exports, with nothing to edit.
 
 ### Fixed
 - Rules with a date condition such as "Date added is not in the last 30 days" now run on their own once a file is old enough: Forel checks them again every 30 minutes and when the Mac wakes. They used to run only with Run Now or when the file arrived. Files that were already old enough before this update stay put; use Run Now for them.

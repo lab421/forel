@@ -243,7 +243,7 @@
 "rule_editor_unlock" = "Déverrouiller : %@";
 "rule_editor_action_options" = "Options de l’action";
 "rule_editor_destination_folder" = "Dossier de destination";
-"rule_editor_add_kind_extension_year" = "Ajoutez {kind}, {extension}, {year}, {month}, {day}, {hour}, {minute} ou {quarter} pour trier dans des dossiers, p. ex. …/Triés/{kind}/{year}";
+"rule_editor_add_kind_extension_year" = "Ajoutez {folder} (le dossier surveillé), {kind}, {extension}, {year}, {month}, {day}, {hour}, {minute} ou {quarter}, p. ex. {folder}/Exports ou …/Triés/{kind}/{year}";
 "rule_editor_tag" = "Tag";
 "rule_editor_state" = "État";
 "rule_editor_unlocked" = "Déverrouillé";
@@ -489,6 +489,7 @@
 "action_error_could_create_zip_archive" = "Impossible de créer l’archive ZIP. La source a été conservée. %@";
 "action_error_zip_created_but_source" = "ZIP créé à l’emplacement %@, mais la source n’a pas pu être supprimée : %@";
 "action_error_archive_destination_must_absolute" = "La destination de l’archive doit être un chemin de dossier absolu ou commencer par ~/.";
+"action_error_folder_token_needs_watched_folder" = "{folder} ne fonctionne que dans les règles d’un dossier surveillé.";
 "action_error_choose_archive_destination_outside" = "Choisissez une destination d’archive en dehors du dossier source. Un ZIP placé à l’intérieur s’inclurait lui-même et pourrait être supprimé avec la source.";
 "action_error_archive_name_must_filename" = "Le nom de l’archive doit être un nom de fichier, sans « / » ni caractère nul, et ne peut pas se terminer par un point ou une espace.";
 "action_error_archive_name_too_long" = "Le nom de l’archive est trop long (255 octets maximum, .zip compris).";
