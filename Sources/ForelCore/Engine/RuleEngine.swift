@@ -296,7 +296,7 @@ public enum RuleEngine {
         }
     }
 
-    private static func conditionResultsMatch(_ results: [Bool], _ match: ConditionMatch) -> Bool {
+    static func conditionResultsMatch(_ results: [Bool], _ match: ConditionMatch) -> Bool {
         if results.isEmpty { return true }
         switch match {
         case .all: return results.allSatisfy { $0 }
