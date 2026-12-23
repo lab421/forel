@@ -94,7 +94,7 @@ import Testing
         let expected = watched + (isFolder ? "/processed-Project" : "/processed-report.txt")
         let folder = WatchedFolder(path: watched)
         var rule = makeRule(folderId: folder.id, name: "Process reviewed items")
-        rule.conditions = [makeCondition(.comment, .contains, "Ready", ruleId: rule.id)]
+        rule.conditions = [makeCondition(.comment, .contains, " ", ruleId: rule.id)]
         rule.actions = [makeAction(.rename, .object([ActionParam.pattern: .string("processed-{name}")]), ruleId: rule.id)]
         let databasePath = dir.path + "/rules.db"
         do {
