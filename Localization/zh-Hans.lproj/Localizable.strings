@@ -204,11 +204,9 @@
 "rule_editor_and_more_count_one" = "以及另外 %@ 个…";
 "rule_editor_and_more_count_other" = "以及另外 %@ 个…";
 "rule_editor_and_more" = "以及更多…";
-"rule_editor_only_rule_checked_use" = "仅检查了此规则。若要一起预览该文件夹的所有规则，请使用“试运行”。";
+"rule_editor_other_rules_may_act" = "此文件夹中的其他规则也可能处理这些文件。请使用“试运行”查看最终结果。";
 "rule_editor_checking_items_folder" = "正在检查此文件夹中的项目…";
 "rule_editor_copy_path" = "拷贝路径";
-"rule_editor_add_action_see_what" = "请添加一个操作，以查看这些文件会如何处理。";
-"rule_editor_complete_actions_above_see" = "完成上面的操作设置后，即可查看这些文件会如何处理。";
 "rule_editor_items_match_one" = "%@ 项匹配";
 "rule_editor_items_match_other" = "%@ 项匹配";
 "rule_editor_at_least_items_match_one" = "至少 %@ 项匹配";

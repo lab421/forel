@@ -11,9 +11,13 @@ All notable changes to Forel are documented here. Format loosely follows
 - Run Now shows its progress, such as 120 / 3,400, and has a Stop button (⌘.). Stopping finishes the current file, leaves the others in place, and keeps what was done in Activity.
 
 ### Fixed
+- In the rule editor, the matching files no longer flicker at every change to the rule, and an icon shows when the rule matches nothing.
 - Import to Library is much faster with a large Photos library. Only the first photo and the first video imported after Forel opens still wait for the whole library to be checked for duplicates.
 - Name, Comment, and Extension conditions accept a single space as a search value.
 - Rules with a date condition such as "Date added is not in the last 30 days" now run on their own once a file is old enough: Forel checks them again every 30 minutes and when the Mac wakes. They used to run only with Run Now or when the file arrived. Files that were already old enough before this update stay put; use Run Now for them.
+
+### Changed
+- In the rule editor, the matching files list only shows which files the rule finds. Use Dry Run to see what its actions would do.
 
 ## [1.3.0] - 2026-12-16
 

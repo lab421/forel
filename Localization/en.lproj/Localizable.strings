@@ -204,11 +204,9 @@
 "rule_editor_and_more_count_one" = "and %@ more…";
 "rule_editor_and_more_count_other" = "and %@ more…";
 "rule_editor_and_more" = "and more…";
-"rule_editor_only_rule_checked_use" = "Only this rule is checked. Use Dry Run to preview all of the folder's rules together.";
+"rule_editor_other_rules_may_act" = "Other rules in this folder may also act on these files. Use Dry Run to see the final result.";
 "rule_editor_checking_items_folder" = "Checking the items in this folder…";
 "rule_editor_copy_path" = "Copy Path";
-"rule_editor_add_action_see_what" = "Add an action to see what would happen to these files.";
-"rule_editor_complete_actions_above_see" = "Complete the actions above to see what would happen to these files.";
 "rule_editor_items_match_one" = "%@ item matches";
 "rule_editor_items_match_other" = "%@ items match";
 "rule_editor_at_least_items_match_one" = "At least %@ item matches";

@@ -26,21 +26,21 @@ import Testing
         #expect(summary.checked == 3)
         #expect(summary.total == 2)
         #expect(summary.matches.map(\.name) == ["a.pdf", "c.PDF"])
-        #expect(summary.matches.allSatisfy { $0.wouldRun && $0.warning == nil })
-        #expect(summary.matches.first?.action?.contains("Archive") == true)
         #expect(try FileManager.default.contentsOfDirectory(atPath: input).sorted() == ["a.pdf", "b.txt", "c.PDF"])
         #expect(!FileManager.default.fileExists(atPath: archive))
     }
 
-    @Test func plansTheSameTargetAsDryRun() throws {
+    @Test func matchesTheSameFilesAsDryRunWhateverTheActions() {
         let dir = TempDir()
         let input = dir.dir("Input")
-        let path = dir.file("Input/a.pdf", contents: "a")
+        let paths = ["a.pdf", "b.txt", "c.PDF"].map { dir.file("Input/" + $0, contents: "x") }
         var rule = pdfRule(folderId: "folder", destination: dir.path + "/Archive")
-        let summary = RuleEngine.previewMatches(of: rule, root: input, isPro: true)
         rule.enabled = true
-        let dryRun = try #require(RuleEngine.previewFile(path: path, depth: 0, rules: [rule], root: input, isPro: true))
-        #expect(summary.matches.first?.action == dryRun.rules.first?.actions.first?.description)
+        let dryRun = paths.filter { RuleEngine.previewFile(path: $0, depth: 0, rules: [rule], root: input, isPro: true) != nil }
+        let summary = RuleEngine.previewMatches(of: rule, root: input, isPro: true)
+        #expect(summary.matches.map(\.path) == dryRun)
+        rule.actions = []
+        #expect(RuleEngine.previewMatches(of: rule, root: input, isPro: true) == summary)
     }
 
     @Test func stopsAtTheScanLimitAndKeepsOnlyTheFirstMatches() {
