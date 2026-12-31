@@ -493,6 +493,11 @@ final class AppModel: ObservableObject {
     private var isWatchingAllowed: Bool { !paused }
 
     func setLicenseAccessLimited(_ limited: Bool) {
+        // `./build.sh dev` only, never a release build: no Free limits while
+        // working on Forel. `./build.sh dev ad-hoc` keeps them, to test Free.
+        #if DEBUG && FOREL_BUILD_DEVELOPMENT
+        let limited = false
+        #endif
         licenseAccessIsLimited = limited
         coordinator.setProAccess(!limited)
         refreshWatching()
