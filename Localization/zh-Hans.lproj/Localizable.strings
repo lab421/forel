@@ -672,6 +672,9 @@
 "quick_panel_free" = "免费版";
 "quick_panel_manage_your_pro_license" = "管理你的 Pro 许可证";
 "quick_panel_discover_forel_pro" = "了解 Forel Pro";
+"quick_panel_processing_files_one" = "正在处理 %@ 个文件…";
+"quick_panel_processing_files_other" = "正在处理 %@ 个文件…";
+"quick_panel_processing" = "正在处理文件…";
 
 // 设置
 "settings_appearance" = "外观";

@@ -52,6 +52,12 @@ public final class WatcherCoordinator: @unchecked Sendable {
     private let settleInterval: TimeInterval
     /// Paths waiting to settle. Only touched on `processingQueue`.
     private var settling: [String: SettlingState] = [:]
+    /// Those of `settling` seen still being written. Only touched on
+    /// `processingQueue`.
+    private var stillWritten: Set<String> = []
+    private let progressTracker = WatchingProgressTracker()
+    /// The files being processed now, `nil` when there are none.
+    public var progress: WatchingProgress? { progressTracker.current }
     /// Folders currently watched. Only touched on `processingQueue`.
     private var watchedRoots: Set<String> = []
     /// A file that stays marked busy without changing is a stalled transfer.
@@ -125,6 +131,8 @@ public final class WatcherCoordinator: @unchecked Sendable {
             !Self.isPath(path, under: root) || watchedRoots.contains { Self.isPath(path, under: $0) }
         }
         settling = settling.filter { path, _ in isStillWatched(path) }
+        stillWritten = stillWritten.filter { settling[$0] != nil }
+        updateProgress()
         // Nor may they run once their disk or share comes back.
         keepWaiting(where: isStillWatched)
     }
@@ -250,22 +258,30 @@ public final class WatcherCoordinator: @unchecked Sendable {
         }
     }
 
+    private func updateProgress(isRunning: Bool? = nil, openedFolders: Int = 0) {
+        progressTracker.update(ready: settling.count - stillWritten.count, isRunning: isRunning, openedFolders: openedFolders)
+    }
+
     private func checkSettled(_ path: String) {
         guard var state = settling[path] else { return }
+        defer { updateProgress() }
         guard let snapshot = FileReadiness.snapshot(path, includingContents: state.includesContents) else {
             settling[path] = nil
+            stillWritten.remove(path)
             return
         }
         if snapshot.fingerprint != state.fingerprint {
             state.fingerprint = snapshot.fingerprint
             state.stalledChecks = 0
             settling[path] = state
+            stillWritten.insert(path)
             scheduleSettleCheck(path)
             return
         }
         if snapshot.isMarkedBusy {
             state.stalledChecks += 1
             settling[path] = state
+            stillWritten.insert(path)
             let backoff = settleInterval * pow(2, Double(min(state.stalledChecks, 16)))
             scheduleSettleCheck(path, after: min(backoff, maxStalledInterval))
             return
@@ -280,6 +296,7 @@ public final class WatcherCoordinator: @unchecked Sendable {
         let knownFolder = isFolder && wasEvaluatedBefore(path)
         let arrivedWithContents = isFolder && !knownFolder
         settling[path] = nil
+        stillWritten.remove(path)
         handle(path: path, syncOnly: state.syncOnly)
         if state.hasDeferredDescendants {
             handleRescanSubtree(root: path, waitsForSettledFiles: false, skipsKnownItems: knownFolder)
@@ -446,6 +463,9 @@ public final class WatcherCoordinator: @unchecked Sendable {
         beginProcessing(root: folder.path)
         defer { endProcessing(root: folder.path) }
 
+        updateProgress(openedFolders: 1)
+        defer { updateProgress(openedFolders: -1) }
+
         // A watched folder inside this one has its own rules for its files.
         let nestedRoots = watchedRoots.filter { $0 != root && Self.isPath($0, under: root) }
         RuleEngine.forEachEntry(root: root, maxDepth: RuleEngine.maxRuleDepth(rules)) { entry in
@@ -497,6 +517,9 @@ public final class WatcherCoordinator: @unchecked Sendable {
         beginProcessing(root: folder.path)
         defer { endProcessing(root: folder.path) }
 
+        if !waitsForSettledFiles { updateProgress(openedFolders: 1) }
+        defer { if !waitsForSettledFiles { updateProgress(openedFolders: -1) } }
+
         // A rescan can find files that are still being written just like a
         // live arrival can, so each one goes through the same wait.
         let process: (String, Int) -> Void = { [self] path, depth in
@@ -540,6 +563,8 @@ public final class WatcherCoordinator: @unchecked Sendable {
     /// monthly limit resets.
     private func runAndRecord(path: String, depth: Int, rules: [Rule], watchedRoot: String, isPro: Bool, syncOnly: Bool = false,
                               retriesAtMonthlyLimit: Bool = true) {
+        updateProgress(isRunning: true)
+        defer { updateProgress(isRunning: false) }
         do {
             let result = try monthlyUsage.runWithFreePlan(path: path, depth: depth, rules: rules,
                                                batchId: UUID().uuidString, root: watchedRoot, isPro: isPro, at: now())
