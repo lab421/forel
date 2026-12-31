@@ -11,6 +11,7 @@ All notable changes to Forel are documented here. Format loosely follows
 - Run Now shows its progress, such as 120 / 3,400, and has a Stop button (⌘.). Stopping finishes the current file, leaves the others in place, and keeps what was done in Activity.
 
 ### Fixed
+- Quitting Forel during a Run Now no longer loses its activity: each file is recorded, and can be undone, as soon as it is processed.
 - In the rule editor, the matching files no longer flicker at every change to the rule, and an icon shows when the rule matches nothing.
 - Import to Library is much faster with a large Photos library. Only the first photo and the first video imported after Forel opens still wait for the whole library to be checked for duplicates.
 - Name, Comment, and Extension conditions accept a single space as a search value.
