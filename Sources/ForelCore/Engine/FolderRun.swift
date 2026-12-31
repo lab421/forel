@@ -50,13 +50,20 @@ public final class FolderRun: @unchecked Sendable {
         lock.withLock { stopRequested = true }
     }
 
-    public func run(folder: String, rules: [Rule], usage: MonthlyFileUsageStore, isPro: Bool) -> Result {
+    /// Each file's history is saved in `db` as soon as the file is done, so
+    /// quitting during a long run doesn't lose what it did, nor its undo.
+    public func run(folder: String, rules: [Rule], usage: MonthlyFileUsageStore, isPro: Bool, db: Database) -> Result {
         var entries: [ScopedPath] = []
         RuleEngine.forEachEntry(root: folder, maxDepth: RuleEngine.maxRuleDepth(rules)) { entry -> Bool in
             entries.append(entry)
             return !isStopping
         }
         var result = Result()
+        func record(_ history: [HistoryEntry]) {
+            guard !history.isEmpty else { return }
+            db.withLock { db in try? db.insertHistoryEntries(history) }
+            result.history += history
+        }
         if !isStopping {
             lock.withLock { currentProgress.total = entries.count }
         }
@@ -64,8 +71,8 @@ public final class FolderRun: @unchecked Sendable {
         for entry in entries {
             if isStopping { break }
             do {
-                result.history += try usage.runWithFreePlan(path: entry.path, depth: entry.depth, rules: rules,
-                                                            batchId: batchId, root: folder, isPro: isPro).history
+                record(try usage.runWithFreePlan(path: entry.path, depth: entry.depth, rules: rules,
+                                                 batchId: batchId, root: folder, isPro: isPro).history)
             } catch FreePlanError.monthlyFileLimit {
                 result.limitReached = true
                 break
@@ -81,8 +88,8 @@ public final class FolderRun: @unchecked Sendable {
             if isStopping {
                 result.stopped = true
             } else {
-                result.history += RuleEngine.runSyncRemovals(rules: rules, root: folder, path: folder,
-                                                             batchId: batchId, isPro: isPro)
+                record(RuleEngine.runSyncRemovals(rules: rules, root: folder, path: folder,
+                                                  batchId: batchId, isPro: isPro))
             }
         }
         result.progress = progress

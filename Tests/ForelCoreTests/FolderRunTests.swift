@@ -20,6 +20,9 @@ import Testing
 
 @Suite struct FolderRunTests {
     private let archive = TempDir()
+    private let db: Database
+
+    init() throws { db = try Database(path: ":memory:") }
 
     private func moveRule() -> Rule {
         makeRule(name: "Archive", conditions: [makeCondition(.extension_, .is, "txt")],
@@ -42,7 +45,7 @@ import Testing
         #expect(run.progress == .init(completed: 0, total: nil))
         var seen: [FolderRun.Progress] = []
         run.onItemCompleted = { seen.append(run.progress) }
-        let result = run.run(folder: dir.path, rules: [moveRule()], usage: MonthlyFileUsageStore(), isPro: true)
+        let result = run.run(folder: dir.path, rules: [moveRule()], usage: MonthlyFileUsageStore(), isPro: true, db: db)
         #expect(seen == (1...3).map { .init(completed: $0, total: 3) })
         #expect(result.progress == .init(completed: 3, total: 3))
         #expect(!result.stopped)
@@ -50,11 +53,23 @@ import Testing
         #expect(try fileCount(archive) == 3)
     }
 
+    @Test func eachFileIsInTheHistoryAsSoonAsItIsDone() throws {
+        let dir = source(files: 3)
+        let run = FolderRun()
+        var saved: [Int] = []
+        run.onItemCompleted = { saved.append((try? db.withLock { try $0.listHistory().count }) ?? -1) }
+        let result = run.run(folder: dir.path, rules: [moveRule()], usage: MonthlyFileUsageStore(), isPro: true, db: db)
+        #expect(saved == [1, 2, 3])
+        let history = try db.listHistory()
+        #expect(Set(history.map(\.id)) == Set(result.history.map(\.id)))
+        #expect(Set(history.map(\.batchId)).count == 1)
+    }
+
     @Test func stopKeepsWhatWasDoneAndLeavesTheRest() throws {
         let dir = source(files: 5)
         let run = FolderRun()
         run.onItemCompleted = { if run.progress.completed == 2 { run.stop() } }
-        let result = run.run(folder: dir.path, rules: [moveRule()], usage: MonthlyFileUsageStore(), isPro: true)
+        let result = run.run(folder: dir.path, rules: [moveRule()], usage: MonthlyFileUsageStore(), isPro: true, db: db)
         #expect(result.stopped)
         #expect(run.isStopping)
         #expect(result.progress == .init(completed: 2, total: 5))
@@ -67,7 +82,7 @@ import Testing
         let dir = source(files: 2)
         let run = FolderRun()
         run.stop()
-        let result = run.run(folder: dir.path, rules: [moveRule()], usage: MonthlyFileUsageStore(), isPro: true)
+        let result = run.run(folder: dir.path, rules: [moveRule()], usage: MonthlyFileUsageStore(), isPro: true, db: db)
         #expect(result.stopped)
         #expect(result.progress == .init(completed: 0, total: nil))
         #expect(result.history.isEmpty)
@@ -86,10 +101,10 @@ import Testing
         ])
         let stopped = FolderRun()
         stopped.onItemCompleted = { stopped.stop() }
-        _ = stopped.run(folder: dir.path, rules: [rule], usage: MonthlyFileUsageStore(), isPro: true)
+        _ = stopped.run(folder: dir.path, rules: [rule], usage: MonthlyFileUsageStore(), isPro: true, db: db)
         #expect(FileManager.default.fileExists(atPath: copy))
 
-        _ = FolderRun().run(folder: dir.path, rules: [rule], usage: MonthlyFileUsageStore(), isPro: true)
+        _ = FolderRun().run(folder: dir.path, rules: [rule], usage: MonthlyFileUsageStore(), isPro: true, db: db)
         #expect(!FileManager.default.fileExists(atPath: copy))
     }
 
@@ -97,8 +112,8 @@ import Testing
         let dir = source(files: 2)
         let usage = MonthlyFileUsageStore()
         let filler = source(files: FreePlan.monthlyFileLimit)
-        #expect(!FolderRun().run(folder: filler.path, rules: [moveRule()], usage: usage, isPro: false).limitReached)
-        let result = FolderRun().run(folder: dir.path, rules: [moveRule()], usage: usage, isPro: false)
+        #expect(!FolderRun().run(folder: filler.path, rules: [moveRule()], usage: usage, isPro: false, db: db).limitReached)
+        let result = FolderRun().run(folder: dir.path, rules: [moveRule()], usage: usage, isPro: false, db: db)
         #expect(result.limitReached)
         #expect(!result.stopped)
         #expect(result.progress.completed == 0)

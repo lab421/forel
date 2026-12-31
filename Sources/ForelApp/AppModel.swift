@@ -834,15 +834,13 @@ final class AppModel: ObservableObject {
         activeRun = (folder, run)
         let isPro = self.isPro
         let usage = monthlyUsage
+        let db = self.db
         Task {
             defer { activeRun = nil }
             let result = await Task.detached(priority: .userInitiated) {
-                run.run(folder: folder.path, rules: folderRules, usage: usage, isPro: isPro)
+                run.run(folder: folder.path, rules: folderRules, usage: usage, isPro: isPro, db: db)
             }.value
             let allHistory = result.history
-            if !allHistory.isEmpty {
-                db.withLock { db in try? db.insertHistoryEntries(allHistory) }
-            }
             reloadHistory()
             showRunNowMessage(RunNowMessage(
                 text: result.limitReached
