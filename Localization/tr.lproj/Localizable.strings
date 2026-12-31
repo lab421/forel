@@ -99,6 +99,10 @@
 "rule_list_rules_drag_to_reorder_one" = "%@ kural · sıralamak için sürükleyin";
 "rule_list_rules_drag_to_reorder_other" = "%@ kural · sıralamak için sürükleyin";
 "rule_list_running" = "Çalışıyor…";
+"rule_list_run_progress" = "%@ / %@";
+"rule_list_stop_run" = "Geçerli dosyadan sonra durdur";
+"rule_list_stopping" = "Durduruluyor…";
+"rule_list_wait_for_run" = "“%@” klasöründeki çalıştırma bitince kullanılabilir";
 "rule_list_run_now" = "Şimdi Çalıştır";
 "rule_list_scanning" = "Taranıyor…";
 "rule_list_preview_dry_run" = "Önizleme (Deneme Çalıştırması)";
@@ -614,6 +618,9 @@
 // Run Now results
 "run_summary_run_complete_matching_files" = "Çalıştırma tamamlandı — eşleşen dosya yok";
 "run_summary_run_complete" = "Çalıştırma tamamlandı — %@";
+"run_summary_run_stopped_before_start" = "Çalıştırma, hiçbir dosya işlenmeden durduruldu";
+"run_summary_run_stopped" = "Çalıştırma durduruldu: %@ / %@";
+"run_summary_run_stopped_actions" = "Çalıştırma durduruldu: %@ / %@ — %@";
 "run_summary_actions_applied_one" = "%@ eylem uygulandı";
 "run_summary_actions_applied_other" = "%@ eylem uygulandı";
 "run_summary_actions_failed_one" = "%@ eylem başarısız oldu";

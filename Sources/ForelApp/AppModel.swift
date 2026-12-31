@@ -76,7 +76,14 @@ final class AppModel: ObservableObject {
     /// re-render with `.id(model.accentVersion)` — `ForelTheme.accent` is a
     /// plain static var, not itself observable.
     @Published var accentVersion: Int = 0
-    @Published private(set) var isRunningNow = false
+    /// The Run Now in progress. Its progress isn't published, since every view
+    /// observes the model: the button reads it on a timer instead.
+    @Published private(set) var activeRun: (folder: WatchedFolder, run: FolderRun)?
+    var isRunningNow: Bool { activeRun != nil }
+    /// The Run Now in progress when it is the selected folder's.
+    var activeRunForSelectedFolder: FolderRun? {
+        activeRun?.folder.id == selectedFolderId ? activeRun?.run : nil
+    }
     @Published private(set) var runNowMessage: RunNowMessage?
     private var runNowMessageId: UUID?
     @Published private(set) var isPreviewing = false
@@ -601,6 +608,8 @@ final class AppModel: ObservableObject {
     }
 
     func removeFolder(_ folder: WatchedFolder) {
+        // Its Stop button goes with it.
+        if activeRun?.folder.id == folder.id { activeRun?.run.stop() }
         let removedRuleIds = db.withLock { db in
             Set(((try? db.listRules(folderId: folder.id)) ?? []).map(\.id))
         }
@@ -816,36 +825,14 @@ final class AppModel: ObservableObject {
             showRunNowMessage(RunNowMessage(text: L10n.string("app_run_complete_enabled_rules"), hasFailures: false, folderId: folder.id))
             return
         }
-        isRunningNow = true
+        let run = FolderRun()
+        activeRun = (folder, run)
         let isPro = self.isPro
         let usage = monthlyUsage
         Task {
-            defer { isRunningNow = false }
+            defer { activeRun = nil }
             let result = await Task.detached(priority: .userInitiated) {
-                let maxDepth = RuleEngine.maxRuleDepth(folderRules)
-                let entries = RuleEngine.walkEntries(root: folder.path, maxDepth: maxDepth)
-                let batchId = UUID().uuidString
-                var allHistory: [HistoryEntry] = []
-                var limitReached = false
-                var errorMessage: String?
-                for entry in entries {
-                    do {
-                        let result = try usage.runWithFreePlan(path: entry.path, depth: entry.depth, rules: folderRules,
-                                                                 batchId: batchId, root: folder.path, isPro: isPro)
-                        allHistory.append(contentsOf: result.history)
-                    } catch FreePlanError.monthlyFileLimit {
-                        limitReached = true
-                        break
-                    } catch {
-                        errorMessage = error.localizedDescription
-                        break
-                    }
-                }
-                if !limitReached, errorMessage == nil {
-                    allHistory += RuleEngine.runSyncRemovals(rules: folderRules, root: folder.path, path: folder.path,
-                                                             batchId: batchId, isPro: isPro)
-                }
-                return (history: allHistory, limitReached: limitReached, error: errorMessage)
+                run.run(folder: folder.path, rules: folderRules, usage: usage, isPro: isPro)
             }.value
             let allHistory = result.history
             if !allHistory.isEmpty {
@@ -855,7 +842,7 @@ final class AppModel: ObservableObject {
             showRunNowMessage(RunNowMessage(
                 text: result.limitReached
                     ? L10n.string("app_run_paused_monthly_free")
-                    : RunSummary.message(for: allHistory),
+                    : RunSummary.message(for: allHistory, stoppedAt: result.stopped ? result.progress : nil),
                 hasFailures: result.limitReached || result.error != nil || allHistory.contains { $0.status == .failed },
                 folderId: folder.id
             ))
