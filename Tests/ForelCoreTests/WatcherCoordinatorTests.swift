@@ -78,6 +78,57 @@ import Foundation
         #expect(try db.listHistory().count == 1)
     }
 
+    @Test(arguments: [
+        (ConditionKind.name, " ", "my file.txt"),
+        (.extension_, "\u{00A0}", "document.a\u{00A0}b"),
+    ])
+    func savedConditionMatchesSpacesInPreviewAndExecution(kind: ConditionKind, value: String, filename: String) throws {
+        let db = try makeDB()
+        let source = TempDir()
+        let archive = TempDir()
+        let folder = WatchedFolder(path: source.path)
+        try db.insertFolder(folder)
+        var rule = makeRule(folderId: folder.id, name: "Archive files matching spaces")
+        rule.conditions = [makeCondition(kind, .contains, value, ruleId: rule.id)]
+        rule.actions = [makeAction(
+            .moveToFolder, .object(["destination": .string(archive.path)]), position: 0, ruleId: rule.id
+        )]
+        try db.insertRule(rule)
+        let rules = try db.listRules(folderId: folder.id)
+        let savedRule = try #require(rules.first)
+        #expect(savedRule.conditions.first?.value == value)
+        #expect(RuleValidator.validate(savedRule.conditions).isEmpty)
+
+        let matchingFile = source.file(filename)
+        let otherFile = source.file("other.txt")
+        let archivedFile = archive.path + "/" + filename
+        let preview = RuleEngine.previewFile(path: matchingFile, depth: 0, rules: rules, root: source.path)
+        #expect(preview?.rules.first?.actions.first?.targetPath == archivedFile)
+        #expect(RuleEngine.previewFile(path: otherFile, depth: 0, rules: rules, root: source.path) == nil)
+        #expect(FileManager.default.fileExists(atPath: matchingFile))
+
+        let usage = MonthlyFileUsageStore()
+        let manualHistory = try RuleEngine.walkEntries(root: source.path, maxDepth: RuleEngine.maxRuleDepth(rules))
+            .flatMap { entry in
+                try usage.runWithFreePlan(path: entry.path, depth: entry.depth, rules: rules, batchId: "manual",
+                                         root: source.path, isPro: true).history
+            }
+        #expect(manualHistory.map(\.originalPath) == [matchingFile])
+        #expect(FileManager.default.fileExists(atPath: archivedFile))
+        #expect(FileManager.default.fileExists(atPath: otherFile))
+
+        let newFilename = "new-" + filename
+        let newMatchingFile = source.file(newFilename)
+        let newOtherFile = source.file("new-other.txt")
+        let coordinator = WatcherCoordinator(db: db, settleInterval: 0.05)
+        coordinator.enqueue(event: .pathArrived(newMatchingFile))
+        coordinator.enqueue(event: .pathArrived(newOtherFile))
+        coordinator.waitForPendingEvents()
+        #expect(try db.listHistory().map(\.originalPath) == [newMatchingFile])
+        #expect(FileManager.default.fileExists(atPath: archive.path + "/" + newFilename))
+        #expect(FileManager.default.fileExists(atPath: newOtherFile))
+    }
+
     @Test func successiveArrivalsAllRunAfterAnEarlierFileWasMoved() throws {
         let db = try makeDB()
         let dir = TempDir()

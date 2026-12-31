@@ -10,14 +10,31 @@ import Foundation
         #expect(RuleValidator.validate(conditions).isEmpty)
     }
 
-    @Test func conditionWithEmptyValueReportsIssue() {
-        let conditions = [makeCondition(.extension_, .is, "")]
-        #expect(RuleValidator.validate(conditions) == [.init(message: "Condition value cannot be empty")])
+    @Test(arguments: [ConditionKind.name, .comment, .extension_])
+    func literalTextConditionsAcceptSpacesButRejectEmptyValues(kind: ConditionKind) {
+        #expect(RuleValidator.validate([makeCondition(kind, .contains, " ")]).isEmpty)
+        #expect(RuleValidator.validate([makeCondition(kind, .contains, "\u{00A0}")]).isEmpty)
+        let emptyCondition = makeCondition(kind, .contains, "")
+        #expect(RuleValidator.validate([emptyCondition]) == [.init(message: "Condition value cannot be empty")])
     }
 
-    @Test func conditionWithWhitespaceOnlyValueReportsIssue() {
-        let conditions = [makeCondition(.name, .contains, "   ")]
-        #expect(RuleValidator.validate(conditions) == [.init(message: "Condition value cannot be empty")])
+    @Test(arguments: [" ", "   ", "my file", "\u{00A0}", "★", "+"])
+    func nameContainsAcceptsAndMatchesLiteralText(value: String) {
+        let condition = makeCondition(.name, .contains, value)
+        let dir = TempDir()
+        let matchingFile = dir.file("before\(value)after.txt")
+        let otherFile = dir.file("before_after.txt")
+        #expect(RuleValidator.validate([condition]).isEmpty)
+        #expect(ConditionEvaluator.evaluate(condition, path: matchingFile))
+        #expect(!ConditionEvaluator.evaluate(condition, path: otherFile))
+    }
+
+    @Test(arguments: [ConditionKind.contents, .tags, .downloadedFromWebsite, .rawWhereFromMetadata])
+    func conditionsThatRequireNonWhitespaceRejectSpaces(kind: ConditionKind) {
+        for value in [" ", "\u{00A0}"] {
+            let conditions = [makeCondition(kind, .contains, value)]
+            #expect(RuleValidator.validate(conditions) == [.init(message: "Condition value cannot be empty")])
+        }
     }
 
     @Test func conditionWithInvalidRegexReportsIssue() {

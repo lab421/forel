@@ -30,7 +30,13 @@ public enum RuleValidator {
                 return condition.kind.validOperators.contains(condition.operator)
                     ? nil : Issue(message: L10n.string("rule_problem_requires_true_false", condition.kind.label))
             }
-            if condition.value.trimmingCharacters(in: .whitespaces).isEmpty {
+            let isEmpty = switch condition.kind {
+            case .name, .comment, .extension_:
+                condition.value.isEmpty
+            default:
+                condition.value.trimmingCharacters(in: .whitespaces).isEmpty
+            }
+            if isEmpty {
                 return Issue(message: L10n.string("rule_problem_condition_value_cannot_empty"))
             }
             if RuleSchema.valueKind(for: condition.kind, operator: condition.operator) == .relativeDate,
