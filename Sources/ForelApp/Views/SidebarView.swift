@@ -160,9 +160,15 @@ struct SidebarView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .fill(isActive ? ForelTheme.accent.opacity(0.18) : ForelTheme.secondaryText.opacity(0.08))
-                Image(systemName: "folder.fill")
-                    .font(.system(size: 12))
-                    .foregroundStyle(isActive ? ForelTheme.accent : ForelTheme.secondaryText)
+                if model.activeRun?.folder.id == folder.id {
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityLabel(L10n.string("rule_list_running"))
+                } else {
+                    Image(systemName: "folder.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(isActive ? ForelTheme.accent : ForelTheme.secondaryText)
+                }
             }
             .frame(width: 26, height: 26)
 

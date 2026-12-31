@@ -17,7 +17,8 @@
 /// The one-line result shown after a manual Run Now. Counts each outcome
 /// separately: a run whose actions all failed must not read as a success.
 public enum RunSummary {
-    public static func message(for history: [HistoryEntry]) -> String {
+    /// `stoppedAt` is how far the run went when the user stopped it.
+    public static func message(for history: [HistoryEntry], stoppedAt: FolderRun.Progress? = nil) -> String {
         let statuses: [HistoryStatus] = [.applied, .failed, .skipped, .needsConfirmation]
         var parts: [String] = []
         for status in statuses {
@@ -26,6 +27,11 @@ public enum RunSummary {
             // Only the first part names what is being counted:
             // "2 actions applied, 1 failed".
             parts.append(parts.isEmpty ? firstPart(status, count) : laterPart(status, count))
+        }
+        if let stoppedAt {
+            guard let total = stoppedAt.total else { return L10n.string("run_summary_run_stopped_before_start") }
+            guard !parts.isEmpty else { return L10n.string("run_summary_run_stopped", stoppedAt.completed, total) }
+            return L10n.string("run_summary_run_stopped_actions", stoppedAt.completed, total, parts.joined(separator: ", "))
         }
         guard !parts.isEmpty else { return L10n.string("run_summary_run_complete_matching_files") }
         return L10n.string("run_summary_run_complete", parts.joined(separator: ", "))

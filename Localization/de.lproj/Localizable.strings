@@ -99,6 +99,10 @@
 "rule_list_rules_drag_to_reorder_one" = "%@ Regel · zum Sortieren ziehen";
 "rule_list_rules_drag_to_reorder_other" = "%@ Regeln · zum Sortieren ziehen";
 "rule_list_running" = "Wird ausgeführt …";
+"rule_list_run_progress" = "%@ / %@";
+"rule_list_stop_run" = "Nach der aktuellen Datei stoppen";
+"rule_list_stopping" = "Wird gestoppt …";
+"rule_list_wait_for_run" = "Verfügbar, sobald die Ausführung in „%@“ abgeschlossen ist";
 "rule_list_run_now" = "Jetzt ausführen";
 "rule_list_scanning" = "Wird durchsucht …";
 "rule_list_preview_dry_run" = "Vorschau (Testlauf)";
@@ -614,6 +618,9 @@
 // Run Now results
 "run_summary_run_complete_matching_files" = "Ausführung abgeschlossen – keine passenden Dateien";
 "run_summary_run_complete" = "Ausführung abgeschlossen – %@";
+"run_summary_run_stopped_before_start" = "Ausführung gestoppt, bevor eine Datei verarbeitet wurde";
+"run_summary_run_stopped" = "Ausführung gestoppt bei %@ / %@";
+"run_summary_run_stopped_actions" = "Ausführung gestoppt bei %@ / %@ – %@";
 "run_summary_actions_applied_one" = "%@ Aktion angewendet";
 "run_summary_actions_applied_other" = "%@ Aktionen angewendet";
 "run_summary_actions_failed_one" = "%@ Aktion fehlgeschlagen";

@@ -276,16 +276,21 @@ struct RuleListView: View {
                 Label(L10n.string("new_rule"), systemImage: "plus")
             }
             .buttonStyle(PrimaryButtonStyle())
-            .disabled(!model.canAddRule)
-            .opacity(model.canAddRule ? 1 : 0.45)
+            // A run keeps the rules it started with: a rule added meanwhile
+            // would look like part of it.
+            .disabled(!model.canAddRule || model.activeRunForSelectedFolder != nil)
+            .opacity(model.canAddRule && model.activeRunForSelectedFolder == nil ? 1 : 0.45)
+            .help(model.activeRunForSelectedFolder != nil ? L10n.string("rule_list_wait_for_run", runningFolderName) : "")
 
             Button {
                 model.runNow()
             } label: {
-                if model.isRunningNow {
+                if let run = model.activeRunForSelectedFolder {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.small)
-                        Text(L10n.string("rule_list_running"))
+                        TimelineView(.periodic(from: .now, by: 0.2)) { _ in
+                            Text(progressText(run)).monospacedDigit()
+                        }
                     }
                 } else {
                     Label(L10n.string("rule_list_run_now"), systemImage: "play.fill")
@@ -293,7 +298,20 @@ struct RuleListView: View {
             }
             .buttonStyle(SecondaryButtonStyle())
             .disabled(!model.selectedFolderIsAllowed || model.isRunningNow)
-            .opacity(model.selectedFolderIsAllowed ? 1 : 0.45)
+            .opacity(model.selectedFolderIsAllowed && !isRunningAnotherFolder ? 1 : 0.45)
+            .help(isRunningAnotherFolder ? L10n.string("rule_list_wait_for_run", runningFolderName) : "")
+
+            if let run = model.activeRunForSelectedFolder {
+                Button {
+                    run.stop()
+                } label: {
+                    Image(systemName: "stop.fill")
+                }
+                .buttonStyle(IconButtonStyle())
+                .keyboardShortcut(".", modifiers: .command)
+                .help(L10n.string("rule_list_stop_run"))
+                .accessibilityLabel(L10n.string("rule_list_stop_run"))
+            }
 
             Button {
                 model.preview()
@@ -315,6 +333,21 @@ struct RuleListView: View {
 
             selectAllButton
         }
+    }
+
+    private var isRunningAnotherFolder: Bool {
+        model.isRunningNow && model.activeRunForSelectedFolder == nil
+    }
+
+    private var runningFolderName: String {
+        ((model.activeRun?.folder.path ?? "") as NSString).lastPathComponent
+    }
+
+    private func progressText(_ run: FolderRun) -> String {
+        if run.isStopping { return L10n.string("rule_list_stopping") }
+        let progress = run.progress
+        guard let total = progress.total else { return L10n.string("rule_list_running") }
+        return L10n.string("rule_list_run_progress", progress.completed, total)
     }
 
     /// Selects every rule, or clears the selection once they all are.

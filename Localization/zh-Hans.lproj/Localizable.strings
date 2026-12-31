@@ -99,6 +99,10 @@
 "rule_list_rules_drag_to_reorder_one" = "%@ 条规则 · 拖动可重新排序";
 "rule_list_rules_drag_to_reorder_other" = "%@ 条规则 · 拖动可重新排序";
 "rule_list_running" = "运行中…";
+"rule_list_run_progress" = "%@ / %@";
+"rule_list_stop_run" = "处理完当前文件后停止";
+"rule_list_stopping" = "正在停止…";
+"rule_list_wait_for_run" = "“%@”中的运行完成后即可使用";
 "rule_list_run_now" = "立即运行";
 "rule_list_scanning" = "扫描中…";
 "rule_list_preview_dry_run" = "预览（试运行）";
@@ -614,6 +618,9 @@
 // 立即运行结果
 "run_summary_run_complete_matching_files" = "运行完成 — 没有匹配的文件";
 "run_summary_run_complete" = "运行完成 — %@";
+"run_summary_run_stopped_before_start" = "运行已停止，未处理任何文件";
+"run_summary_run_stopped" = "运行已停止：%@ / %@";
+"run_summary_run_stopped_actions" = "运行已停止：%@ / %@ — %@";
 "run_summary_actions_applied_one" = "%@ 个操作已执行";
 "run_summary_actions_applied_other" = "%@ 个操作已执行";
 "run_summary_actions_failed_one" = "%@ 个操作失败";

@@ -34,6 +34,13 @@ import Testing
         )
     }
 
+    @Test func aStoppedRunSaysHowFarItWent() {
+        let progress = FolderRun.Progress(completed: 12, total: 40)
+        #expect(RunSummary.message(for: [entry(.applied)], stoppedAt: progress) == "Run stopped at 12 / 40 — 1 action applied")
+        #expect(RunSummary.message(for: [], stoppedAt: progress) == "Run stopped at 12 / 40")
+        #expect(RunSummary.message(for: [], stoppedAt: .init()) == "Run stopped before any file was processed")
+    }
+
     @Test func noHistoryMeansNoMatchingFiles() {
         #expect(RunSummary.message(for: []) == "Run complete — no matching files")
     }

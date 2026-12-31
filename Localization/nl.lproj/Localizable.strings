@@ -99,6 +99,10 @@
 "rule_list_rules_drag_to_reorder_one" = "%@ regel · sleep om de volgorde te wijzigen";
 "rule_list_rules_drag_to_reorder_other" = "%@ regels · sleep om de volgorde te wijzigen";
 "rule_list_running" = "Bezig met uitvoeren…";
+"rule_list_run_progress" = "%@ / %@";
+"rule_list_stop_run" = "Stop na het huidige bestand";
+"rule_list_stopping" = "Bezig met stoppen…";
+"rule_list_wait_for_run" = "Beschikbaar zodra de uitvoering in ‘%@’ is voltooid";
 "rule_list_run_now" = "Voer nu uit";
 "rule_list_scanning" = "Bezig met scannen…";
 "rule_list_preview_dry_run" = "Voorvertoning (proefdraai)";
@@ -614,6 +618,9 @@
 // Run Now results
 "run_summary_run_complete_matching_files" = "Uitvoering voltooid — geen overeenkomende bestanden";
 "run_summary_run_complete" = "Uitvoering voltooid — %@";
+"run_summary_run_stopped_before_start" = "Uitvoering gestopt voordat er een bestand is verwerkt";
+"run_summary_run_stopped" = "Uitvoering gestopt bij %@ / %@";
+"run_summary_run_stopped_actions" = "Uitvoering gestopt bij %@ / %@ — %@";
 "run_summary_actions_applied_one" = "%@ actie toegepast";
 "run_summary_actions_applied_other" = "%@ acties toegepast";
 "run_summary_actions_failed_one" = "%@ actie mislukt";
