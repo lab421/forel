@@ -16,19 +16,13 @@
 
 import Foundation
 
-/// What one rule would do in its folder right now, for the rule editor's
-/// live preview. Built with the same matching and planning as Dry Run.
+/// The files one rule matches in its folder right now, for the rule editor's
+/// live preview. Built with the same matching as Dry Run, which also shows
+/// what the actions would do.
 public struct RuleMatchSummary: Equatable, Sendable {
     public struct Match: Identifiable, Equatable, Sendable {
         public let path: String
         public let name: String
-        /// The first action's plan, e.g. "Move to ~/Archive/2026".
-        public let action: String?
-        /// Why that action would fail, when already known.
-        public let warning: String?
-        /// `false` when the action would be skipped or blocked (e.g. by a
-        /// name conflict); `action` then says why.
-        public let wouldRun: Bool
         public var id: String { path }
     }
 
@@ -59,6 +53,8 @@ extension RuleEngine {
     ) -> RuleMatchSummary {
         var draft = rule
         draft.enabled = true
+        // The actions don't change what matches: no need to plan them.
+        draft.actions = []
         var summary = RuleMatchSummary()
         forEachEntry(root: root, maxDepth: maxRuleDepth([draft]), while: { entry in
             if summary.checked >= scanLimit || isCancelled() {
@@ -66,20 +62,12 @@ extension RuleEngine {
                 return false
             }
             summary.checked += 1
-            guard let preview = previewFile(path: entry.path, depth: entry.depth, rules: [draft], root: root, isPro: isPro),
-                  let rulePreview = preview.rules.first(where: { $0.ruleId == draft.id }) else {
+            guard let preview = previewFile(path: entry.path, depth: entry.depth, rules: [draft], root: root, isPro: isPro) else {
                 return true
             }
             summary.total += 1
             if summary.matches.count < keep {
-                let first = rulePreview.actions.first
-                summary.matches.append(RuleMatchSummary.Match(
-                    path: preview.path,
-                    name: preview.name,
-                    action: first?.description,
-                    warning: first?.warning,
-                    wouldRun: first?.status == .wouldRun
-                ))
+                summary.matches.append(RuleMatchSummary.Match(path: preview.path, name: preview.name))
             }
             return true
         })

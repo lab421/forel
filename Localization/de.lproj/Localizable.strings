@@ -200,11 +200,9 @@
 "rule_editor_and_more_count_one" = "und %@ weitere …";
 "rule_editor_and_more_count_other" = "und %@ weitere …";
 "rule_editor_and_more" = "und weitere …";
-"rule_editor_only_rule_checked_use" = "Nur diese Regel wird geprüft. Verwende den Testlauf, um alle Regeln des Ordners zusammen in der Vorschau zu sehen.";
+"rule_editor_other_rules_may_act" = "Andere Regeln dieses Ordners können sich auch auf diese Dateien auswirken. Verwende den Testlauf, um das Endergebnis zu sehen.";
 "rule_editor_checking_items_folder" = "Objekte in diesem Ordner werden geprüft …";
 "rule_editor_copy_path" = "Pfad kopieren";
-"rule_editor_add_action_see_what" = "Füge eine Aktion hinzu, um zu sehen, was mit diesen Dateien passieren würde.";
-"rule_editor_complete_actions_above_see" = "Vervollständige die Aktionen oben, um zu sehen, was mit diesen Dateien passieren würde.";
 "rule_editor_items_match_one" = "%@ Objekt passt";
 "rule_editor_items_match_other" = "%@ Objekte passen";
 "rule_editor_at_least_items_match_one" = "Mindestens %@ Objekt passt";

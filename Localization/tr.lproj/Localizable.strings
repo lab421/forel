@@ -200,11 +200,9 @@
 "rule_editor_and_more_count_one" = "ve %@ tane daha…";
 "rule_editor_and_more_count_other" = "ve %@ tane daha…";
 "rule_editor_and_more" = "ve daha fazlası…";
-"rule_editor_only_rule_checked_use" = "Yalnızca bu kural denetlendi. Klasörün tüm kurallarını birlikte önizlemek için Deneme Çalıştırması'nı kullanın.";
+"rule_editor_other_rules_may_act" = "Bu klasördeki diğer kurallar da bu dosyaları işleyebilir. Son sonucu görmek için Deneme Çalıştırması'nı kullanın.";
 "rule_editor_checking_items_folder" = "Bu klasördeki öğeler denetleniyor…";
 "rule_editor_copy_path" = "Yolu Kopyala";
-"rule_editor_add_action_see_what" = "Bu dosyalara ne olacağını görmek için bir eylem ekleyin.";
-"rule_editor_complete_actions_above_see" = "Bu dosyalara ne olacağını görmek için yukarıdaki eylemleri tamamlayın.";
 "rule_editor_items_match_one" = "%@ öğe eşleşiyor";
 "rule_editor_items_match_other" = "%@ öğe eşleşiyor";
 "rule_editor_at_least_items_match_one" = "En az %@ öğe eşleşiyor";

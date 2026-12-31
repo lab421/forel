@@ -36,6 +36,7 @@ struct RuleEditorView: View {
     @AppStorage("ruleMatchPreviewWidth") private var previewWidth: Double = 300
     @State private var dragStartWidth: Double?
     @State private var matchSummary: RuleMatchSummary?
+    /// Only once a scan takes a while: a spinner at every edit would flicker.
     @State private var isScanningMatches = false
 
     /// The conditions and actions keep at least this width beside the
@@ -118,7 +119,7 @@ struct RuleEditorView: View {
         .padding(22)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { editorWidth = $0 }
-        .task(id: rule) { await refreshMatches() }
+        .task(id: MatchRequest(rule: ruleToMatch, isPro: model.isPro, needsPro: needsPro)) { await refreshMatches() }
         .sheet(item: $upgradeContext) { context in ProUpgradeView(context: context) }
         // Lets the main window tell whether leaving would lose changes.
         .onAppear { model.editingDraft = rule }
@@ -269,8 +270,10 @@ struct RuleEditorView: View {
 
     private func previewCard(listMaxHeight: CGFloat?) -> some View {
         RuleMatchPreviewCard(
-            rule: rule, summary: matchSummary, isScanning: isScanningMatches,
-            needsPro: needsPro, listMaxHeight: listMaxHeight
+            summary: matchSummary, isScanning: isScanningMatches,
+            needsPro: needsPro,
+            hasOtherRules: model.rules.contains { $0.id != rule.id && $0.enabled },
+            listMaxHeight: listMaxHeight
         )
     }
 
@@ -284,15 +287,16 @@ struct RuleEditorView: View {
                 Image(systemName: "sidebar.right")
                     .foregroundStyle(previewExpanded ? ForelTheme.accent : ForelTheme.secondaryText)
                 Text(L10n.string("rule_editor_matching_files"))
-                if isScanningMatches {
-                    ProgressView().controlSize(.mini)
-                } else if let count = matchCountText {
+                if let count = matchCountText {
+                    // Gray when the rule finds nothing.
+                    let tint = matchSummary?.total == 0 ? ForelTheme.secondaryText : ForelTheme.accent
                     Text(verbatim: count)
                         .font(.system(size: 11, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(ForelTheme.accent)
+                        .foregroundStyle(tint)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
-                        .background(Capsule().fill(ForelTheme.accent.opacity(0.15)))
+                        .background(Capsule().fill(tint.opacity(0.15)))
+                        .opacity(isScanningMatches ? 0.5 : 1)
                 }
             }
         }
@@ -333,16 +337,41 @@ struct RuleEditorView: View {
         !model.isPro && FreePlan.requiredFeature(for: rule) != nil
     }
 
+    /// Everything the matching files depend on. `needsPro` comes from the
+    /// actions, which `rule` leaves out: replacing a Pro action with a free
+    /// one must look for the files, not done until then.
+    private struct MatchRequest: Equatable {
+        let rule: Rule
+        let isPro: Bool
+        let needsPro: Bool
+    }
+
+    /// The rule without what doesn't change its matching files, so that
+    /// typing its name or editing an action doesn't read the folder again.
+    private var ruleToMatch: Rule {
+        var rule = rule
+        rule.name = ""
+        rule.enabled = true
+        rule.actions = []
+        return rule
+    }
+
     private func refreshMatches() async {
         // Wait for typing to pause before reading the folder again.
         try? await Task.sleep(for: .milliseconds(450))
-        guard !Task.isCancelled, !needsPro,
-              let folder = model.folders.first(where: { $0.id == rule.folderId }) else { return }
-        let draft = rule
+        guard !Task.isCancelled else { return }
+        guard !needsPro, let folder = model.folders.first(where: { $0.id == rule.folderId }) else {
+            isScanningMatches = false
+            return
+        }
+        let draft = ruleToMatch
         let isPro = model.isPro
         let scanLimit = Self.scanLimit
-        isScanningMatches = true
-        defer { isScanningMatches = false }
+        let slowScan = Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            if !Task.isCancelled { isScanningMatches = true }
+        }
+        defer { slowScan.cancel() }
         let work = Task.detached(priority: .userInitiated) {
             RuleEngine.previewMatches(of: draft, root: folder.path, isPro: isPro, scanLimit: scanLimit) {
                 Task.isCancelled
@@ -353,7 +382,10 @@ struct RuleEditorView: View {
         } onCancel: {
             work.cancel()
         }
+        // A newer edit is being checked: it will end the spinner.
         guard !Task.isCancelled else { return }
+        slowScan.cancel()
+        isScanningMatches = false
         matchSummary = computed
     }
 
@@ -423,17 +455,19 @@ private struct RuleValidationBanner: View {
     }
 }
 
-/// The items of the folder this rule would act on right now, recomputed a
+/// The items of the folder this rule matches right now, recomputed a
 /// moment after each edit so the effect of a condition shows before saving.
-/// Uses the same matching and planning as Dry Run and never changes a file.
+/// Uses the same matching as Dry Run, which also shows what the actions
+/// would do, and never changes a file.
 /// Open by default; once collapsed it stays collapsed.
 private struct RuleMatchPreviewCard: View {
     static let expandedKey = "ruleMatchPreviewExpanded"
 
-    let rule: Rule
     let summary: RuleMatchSummary?
     let isScanning: Bool
     let needsPro: Bool
+    /// Whether the folder has other enabled rules, which this list ignores.
+    let hasOtherRules: Bool
     /// Caps the list's height (it scrolls past it) where the card sits under
     /// the editor; `nil` lets it grow, e.g. in its own column.
     var listMaxHeight: CGFloat? = nil
@@ -456,7 +490,10 @@ private struct RuleMatchPreviewCard: View {
     private var header: some View {
         HStack(spacing: 8) {
             SectionLabel(title: L10n.string("rule_editor_matching_files"))
-            if isScanning { ProgressView().controlSize(.small) }
+                // Over the header, not in it: it would push the files down.
+                .overlay(alignment: .trailing) {
+                    if isScanning { ProgressView().controlSize(.mini).offset(x: 20) }
+                }
             Spacer()
             if let summary, !needsPro {
                 Text(checkedLabel(summary))
@@ -481,67 +518,48 @@ private struct RuleMatchPreviewCard: View {
             note(L10n.string("rule_editor_rule_uses_forel_pro"))
         } else if let summary {
             if summary.total == 0 {
-                note(summary.isComplete
-                     ? L10n.string("rule_editor_nothing_folder_matches_right")
-                     : L10n.plural("rule_editor_nothing_matches_first_items", summary.checked))
+                noMatch(summary.isComplete
+                        ? L10n.string("rule_editor_nothing_folder_matches_right")
+                        : L10n.plural("rule_editor_nothing_matches_first_items", summary.checked))
             } else {
                 Text(matchLabel(summary))
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(ForelTheme.primaryText)
-                if let sharedNote = sharedNote(summary) {
-                    Label(sharedNote, systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                        .textSelection(.enabled)
-                }
                 let shown = Array(summary.matches.prefix(Self.shownLimit))
                 ForEach(shown) { match in
-                    row(match, showsAction: sharedNote(summary) == nil)
+                    RuleMatchRow(match: match).equatable()
                 }
                 if summary.total > shown.count {
                     Text(summary.isComplete ? L10n.plural("rule_editor_and_more_count", summary.total - shown.count) : L10n.string("rule_editor_and_more"))
                         .font(.caption)
                         .foregroundStyle(ForelTheme.secondaryText)
                 }
+                if hasOtherRules {
+                    note(L10n.string("rule_editor_other_rules_may_act"))
+                        .font(.caption)
+                }
             }
-            note(L10n.string("rule_editor_only_rule_checked_use"))
-                .font(.caption)
         } else {
             note(L10n.string("rule_editor_checking_items_folder"))
         }
     }
 
-    private func row(_ match: RuleMatchSummary.Match, showsAction: Bool) -> some View {
-        HStack(spacing: 8) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: match.path))
-                .resizable()
-                .frame(width: 16, height: 16)
+    /// Same look as the app's other empty lists, so that a rule finding
+    /// nothing shows at a glance.
+    private func noMatch(_ text: String) -> some View {
+        VStack(spacing: 8) {
+            Image(systemName: "doc.text.magnifyingglass")
+                .font(.system(size: 28))
+                .foregroundStyle(ForelTheme.secondaryText)
                 .accessibilityHidden(true)
-            Text(match.name)
+            Text(text)
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(ForelTheme.primaryText)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            Spacer(minLength: 12)
-            if showsAction, let text = match.warning ?? match.action {
-                Text(text)
-                    .font(.caption)
-                    .foregroundStyle(match.warning == nil && match.wouldRun ? ForelTheme.secondaryText : Color.orange)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(text)
-            }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .font(.system(size: 13))
-        .help(match.path)
-        .contextMenu {
-            Button(L10n.string("show_in_finder")) {
-                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: match.path)])
-            }
-            Button(L10n.string("rule_editor_copy_path")) {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(match.path, forType: .string)
-            }
-        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
     }
 
     private func note(_ text: String) -> some View {
@@ -549,16 +567,6 @@ private struct RuleMatchPreviewCard: View {
             .font(.subheadline)
             .foregroundStyle(ForelTheme.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
-    }
-
-    /// One message instead of the same one on every row: the actions are
-    /// incomplete, or every listed file hits the same problem.
-    private func sharedNote(_ summary: RuleMatchSummary) -> String? {
-        if rule.actions.isEmpty { return L10n.string("rule_editor_add_action_see_what") }
-        if !RuleValidator.validate(rule.actions).isEmpty { return L10n.string("rule_editor_complete_actions_above_see") }
-        let warnings = Set(summary.matches.prefix(Self.shownLimit).map(\.warning))
-        if warnings.count == 1, let warning = warnings.first ?? nil { return warning }
-        return nil
     }
 
     private func matchLabel(_ summary: RuleMatchSummary) -> String {
@@ -573,6 +581,38 @@ private struct RuleMatchPreviewCard: View {
             : L10n.plural("rule_editor_first_items_checked", summary.checked)
     }
 
+}
+
+/// Equatable so that an unchanged file isn't redrawn, nor its icon read again,
+/// at every edit of the rule.
+private struct RuleMatchRow: View, Equatable {
+    let match: RuleMatchSummary.Match
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: match.path))
+                .resizable()
+                .frame(width: 16, height: 16)
+                .accessibilityHidden(true)
+            Text(match.name)
+                .foregroundStyle(ForelTheme.primaryText)
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+        .font(.system(size: 13))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .help(match.path)
+        .contextMenu {
+            Button(L10n.string("show_in_finder")) {
+                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: match.path)])
+            }
+            Button(L10n.string("rule_editor_copy_path")) {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(match.path, forType: .string)
+            }
+        }
+    }
 }
 
 private struct ScopeEditor: View {

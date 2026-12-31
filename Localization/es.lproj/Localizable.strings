@@ -200,11 +200,9 @@
 "rule_editor_and_more_count_one" = "y %@ más…";
 "rule_editor_and_more_count_other" = "y %@ más…";
 "rule_editor_and_more" = "y más…";
-"rule_editor_only_rule_checked_use" = "Solo se comprueba esta regla. Usa la simulación para previsualizar todas las reglas de la carpeta a la vez.";
+"rule_editor_other_rules_may_act" = "Otras reglas de esta carpeta también pueden actuar sobre estos archivos. Usa la simulación para ver el resultado final.";
 "rule_editor_checking_items_folder" = "Revisando los elementos de esta carpeta…";
 "rule_editor_copy_path" = "Copiar ruta";
-"rule_editor_add_action_see_what" = "Añade una acción para ver qué pasaría con estos archivos.";
-"rule_editor_complete_actions_above_see" = "Completa las acciones anteriores para ver qué pasaría con estos archivos.";
 "rule_editor_items_match_one" = "%@ elemento coincide";
 "rule_editor_items_match_other" = "%@ elementos coinciden";
 "rule_editor_at_least_items_match_one" = "Al menos %@ elemento coincide";

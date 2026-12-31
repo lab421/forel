@@ -200,11 +200,9 @@
 "rule_editor_and_more_count_one" = "en nog %@…";
 "rule_editor_and_more_count_other" = "en nog %@…";
 "rule_editor_and_more" = "en meer…";
-"rule_editor_only_rule_checked_use" = "Alleen deze regel wordt gecontroleerd. Gebruik een proefdraai om een voorvertoning van alle regels van de map samen te zien.";
+"rule_editor_other_rules_may_act" = "Andere regels van deze map kunnen ook iets met deze bestanden doen. Gebruik een proefdraai om het eindresultaat te zien.";
 "rule_editor_checking_items_folder" = "Bezig met controleren van de onderdelen in deze map…";
 "rule_editor_copy_path" = "Kopieer pad";
-"rule_editor_add_action_see_what" = "Voeg een actie toe om te zien wat er met deze bestanden zou gebeuren.";
-"rule_editor_complete_actions_above_see" = "Vul de acties hierboven aan om te zien wat er met deze bestanden zou gebeuren.";
 "rule_editor_items_match_one" = "%@ onderdeel komt overeen";
 "rule_editor_items_match_other" = "%@ onderdelen komen overeen";
 "rule_editor_at_least_items_match_one" = "Minstens %@ onderdeel komt overeen";
