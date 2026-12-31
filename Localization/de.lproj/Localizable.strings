@@ -672,6 +672,9 @@
 "quick_panel_free" = "Free";
 "quick_panel_manage_your_pro_license" = "Deine Pro-Lizenz verwalten";
 "quick_panel_discover_forel_pro" = "Forel Pro entdecken";
+"quick_panel_processing_files_one" = "%@ Datei wird verarbeitet …";
+"quick_panel_processing_files_other" = "%@ Dateien werden verarbeitet …";
+"quick_panel_processing" = "Dateien werden verarbeitet …";
 
 // Settings
 "settings_appearance" = "Erscheinungsbild";

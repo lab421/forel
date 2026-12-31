@@ -119,6 +119,8 @@ final class AppModel: ObservableObject {
     let db: Database
     private let monthlyUsage: MonthlyFileUsageStore
     private let coordinator: WatcherCoordinator
+    /// Not published, for the same reason as `activeRun`'s progress.
+    var watchingProgress: WatchingProgress? { coordinator.progress }
     private var registeredWatchPaths = Set<String>()
     private let historyPageSize = 200
     private let previewMatchLimit = 500

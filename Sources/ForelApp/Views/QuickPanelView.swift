@@ -139,7 +139,10 @@ struct QuickPanelView: View {
                     .buttonStyle(.plain)
                     .help(license.hasAccess ? L10n.string("quick_panel_manage_your_pro_license") : L10n.string("quick_panel_discover_forel_pro"))
                 }
-                StatusBadge(active: !model.paused)
+                HStack(spacing: 8) {
+                    StatusBadge(active: !model.paused)
+                    ProcessingLabel()
+                }
                 if !license.hasAccess {
                     MonthlyFileUsageView(onUpgrade: showLicenseSettings)
                 }
@@ -172,6 +175,52 @@ struct QuickPanelView: View {
             },
             set: { model.toggleFolder(folder, enabled: $0) }
         )
+    }
+}
+
+/// "Processing 12 files…" during a Run Now or while the watcher works. Beside
+/// the badge, so the panel keeps its height when it comes and goes.
+private struct ProcessingLabel: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            let text = text
+            // Always there, even unseen: a timeline with nothing in it might
+            // not keep going.
+            HStack(spacing: 5) {
+                ProgressView().controlSize(.mini)
+                Text(text ?? "")
+                    .font(.system(size: 11).monospacedDigit())
+                    .foregroundStyle(ForelTheme.secondaryText)
+                    .lineLimit(1)
+            }
+            .opacity(text == nil ? 0 : 1)
+            .accessibilityHidden(text == nil)
+        }
+    }
+
+    /// Run Now first: it's what the user just started.
+    private var text: String? {
+        if let run = model.activeRun?.run, isWorthShowing(since: run.startedAt) {
+            if run.isStopping { return L10n.string("rule_list_stopping") }
+            let progress = run.progress
+            return processing(progress.total.map { max($0 - progress.completed, 0) })
+        }
+        if let progress = model.watchingProgress, isWorthShowing(since: progress.since) {
+            return processing(progress.remaining)
+        }
+        return nil
+    }
+
+    /// Most files take an instant: shown for those, it would flicker.
+    private func isWorthShowing(since start: Date) -> Bool {
+        Date().timeIntervalSince(start) > 1
+    }
+
+    private func processing(_ remaining: Int?) -> String {
+        guard let remaining, remaining > 0 else { return L10n.string("quick_panel_processing") }
+        return L10n.plural("quick_panel_processing_files", remaining)
     }
 }
 

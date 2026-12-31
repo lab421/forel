@@ -33,6 +33,7 @@ public final class FolderRun: @unchecked Sendable {
         public var progress = Progress()
     }
 
+    public let startedAt = Date()
     private let lock = NSLock()
     private var currentProgress = Progress()
     private var stopRequested = false

@@ -9,6 +9,7 @@ All notable changes to Forel are documented here. Format loosely follows
 - Forel is now available in Dutch. It follows the language of macOS, or choose Nederlands in Settings > General > Language.
 - Move and Copy destinations accept {folder}, the watched folder, e.g. {folder}/Exports. A rule copied to another watched folder then files into that folder's own Exports, with nothing to edit.
 - Run Now shows its progress, such as 120 / 3,400, and has a Stop button (⌘.). Stopping finishes the current file, leaves the others in place, and keeps what was done in Activity.
+- The menu bar panel shows when Forel is processing files, during a Run Now or when they arrive in a watched folder, and how many are left.
 
 ### Fixed
 - In the rule editor, the matching files no longer flicker at every change to the rule, and an icon shows when the rule matches nothing.
