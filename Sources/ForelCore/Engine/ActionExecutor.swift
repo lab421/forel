@@ -1054,6 +1054,10 @@ public enum ActionExecutor {
         return NSPredicate(format: "mediaType == %d", mediaType.rawValue)
     }
 
+    /// One index per media type, as each lookup fetches a single type.
+    private static let imageFilenames = PhotoFilenameIndex()
+    private static let videoFilenames = PhotoFilenameIndex()
+
     /// Local identifiers of assets that match the file at `path`. Matching is by
     /// original filename **and** byte size — the size check prevents `replace`
     /// from deleting an unrelated photo that merely shares a name (e.g. two
@@ -1070,20 +1074,23 @@ public enum ActionExecutor {
         options.predicate = photoFetchPredicate(isVideo: isVideo)
 
         let existing = PHAsset.fetchAssets(with: options)
-        var ids: [String] = []
+        var assets: [PhotoFilenameIndex.Asset] = []
+        assets.reserveCapacity(existing.count)
         existing.enumerateObjects { asset, _, _ in
-            let resources = PHAssetResource.assetResources(for: asset)
-            guard resources.contains(where: { $0.originalFilename == filename }) else { return }
-            guard let sourceSize else {
-                ids.append(asset.localIdentifier)
-                return
+            assets.append(.init(id: asset.localIdentifier, modified: asset.modificationDate))
+        }
+        let index = isVideo ? videoFilenames : imageFilenames
+        let sameName = index.positions(named: filename, in: assets) { position in
+            autoreleasepool {
+                PHAssetResource.assetResources(for: existing.object(at: position)).map(\.originalFilename)
             }
-            let sizeMatches = resources.contains { resource in
+        }
+        guard let sourceSize else { return sameName.map { assets[$0].id } }
+        return sameName.filter { position in
+            PHAssetResource.assetResources(for: existing.object(at: position)).contains { resource in
                 (resource.value(forKey: "fileSize") as? NSNumber)?.int64Value == sourceSize
             }
-            if sizeMatches { ids.append(asset.localIdentifier) }
-        }
-        return ids
+        }.map { assets[$0].id }
     }
     #endif
 
